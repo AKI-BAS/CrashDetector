@@ -1,0 +1,7 @@
+title: Reset Local Copy
+tooltip: >-
+  For a cloud model (ACC / BIM 360) that says "corrupt" only on your computer.
+  Moves your local copy of that model out of the Revit cache into a CrashDetector
+  backup folder, so Revit downloads a fresh copy next time you open it.
+  Nothing is deleted. Shift+Click: undo a reset.
+author: Aki

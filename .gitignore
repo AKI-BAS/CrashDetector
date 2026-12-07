@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local notes, not part of the tool
+CLAUDE.md
+
+# Never commit real journals or crash dumps (only anonymised fixtures)
+*.dmp
+*.extra.zip

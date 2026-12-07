@@ -1,0 +1,172 @@
+{
+  "_help": "Crash rules. Each rule adds its weight once to its category when it matches. 'scope': 'events' (parsed events, optional 'kinds'), 'tail' (last lines of the journal) or 'eventlog' (Windows Event Log text). 'window_min': only look this many minutes before the crash (events only). Named groups in 'pattern' fill {name} in cause and fix. Score >= 5 high, >= 3 medium, >= 2 low, else random.",
+  "thresholds": {
+    "high": 5,
+    "medium": 3,
+    "low": 2
+  },
+  "rules": [
+    {
+      "id": "graphics_view_regen",
+      "category": "graphics",
+      "scope": "events",
+      "kinds": [
+        "error"
+      ],
+      "window_min": 5,
+      "pattern": "System exception in (?P<func>\\w*(GRep|Graphic|Display|Render)\\w*)(?: for element (?P<element>\\d+) of class (?P<cls>\\w+))?",
+      "weight": 3,
+      "cause": "Revit failed while drawing a view ({func}, element {element} of class {cls}).",
+      "fix": "If it happens on the same view again, open it with that element hidden or its link unloaded; update the graphics driver."
+    },
+    {
+      "id": "graphics_link_in_view",
+      "category": "graphics",
+      "scope": "events",
+      "kinds": [
+        "error"
+      ],
+      "window_min": 5,
+      "pattern": "System exception in \\w+ for element (?P<element>\\d+) of class RvtLinkInstance",
+      "weight": 1,
+      "cause": "Revit failed while drawing a linked model (element {element}) in a view.",
+      "fix": "Reload or unload that link before opening the view; check the link opens on its own."
+    },
+    {
+      "id": "graphics_driver",
+      "category": "graphics",
+      "scope": "tail",
+      "pattern": "(DirectX|Direct3D|D3D1\\d|OGS|graphics (card|driver|adapter)|GPU)",
+      "weight": 2,
+      "cause": "Graphics errors right before the crash.",
+      "fix": "Update the graphics driver; try the other graphics mode in Options > Graphics."
+    },
+    {
+      "id": "corruption_text",
+      "category": "corruption",
+      "scope": "events",
+      "kinds": [
+        "error",
+        "dialog"
+      ],
+      "pattern": "(Missing ESSchema|[Uu]nrecoverable error|is corrupt|[Cc]orrupt(ion|ed))",
+      "weight": 4,
+      "cause": "Revit reported a damaged model.",
+      "fix": "Open with Audit; if that fails, restore a point from before the problem started."
+    },
+    {
+      "id": "worksets_command",
+      "category": "sync",
+      "scope": "events",
+      "kinds": [
+        "command",
+        "dialog"
+      ],
+      "window_min": 2,
+      "pattern": "(ID_SETTINGS_PARTITIONS|ID_\\w*WORKSET\\w*|^Worksharing: )",
+      "weight": 2,
+      "cause": "Revit crashed right after a worksets step (turning on worksharing or changing worksets).",
+      "fix": "Reopen the last saved file and repeat the step; if it fails again, try a copy made from another template, or audit the file first."
+    },
+    {
+      "id": "network_errors",
+      "category": "sync",
+      "scope": "events",
+      "kinds": [
+        "error"
+      ],
+      "window_min": 10,
+      "pattern": "(SocketException|connection was forcibly closed|No such host is known|Internet connection problem)",
+      "weight": 1,
+      "cause": "The connection to the cloud or central server dropped just before the crash.",
+      "fix": "Check the network; sync more often while the connection is unstable."
+    },
+    {
+      "id": "eventlog_graphics_driver",
+      "category": "graphics",
+      "scope": "eventlog",
+      "pattern": "Faulting module name: (?P<module>(nvwgf|nvoglv|nvd3d|nvlddmkm|atidxx|atio6|amdxx|aticfx|igd\\w*|igc\\w*|ig\\d+\\w*)[^,\\s]*)",
+      "weight": 5,
+      "cause": "Windows names the graphics driver ({module}) as the module that failed.",
+      "fix": "Update the graphics driver; try the other graphics mode in Options > Graphics."
+    }
+  ],
+  "checks": {
+    "memory_critical": {
+      "category": "memory",
+      "weight": 5,
+      "free_pct": 10,
+      "cause": "RAM was almost full: {avail} MB free of {total} MB.",
+      "fix": "Close other models and programs, unload links you don't need, or add RAM."
+    },
+    "memory_low": {
+      "category": "memory",
+      "weight": 2,
+      "free_pct": 20,
+      "cause": "RAM was getting low: {avail} MB free of {total} MB.",
+      "fix": "Close other models and programs, unload links you don't need."
+    },
+    "addin_loading": {
+      "category": "addin",
+      "weight": 2,
+      "cause": "Revit stopped while the add-in {addin} was still starting.",
+      "fix": "If it happens again, start Revit without {addin} (or its startup scripts) to confirm."
+    },
+    "addin_faulting_module": {
+      "category": "addin",
+      "weight": 5,
+      "cause": "Windows names {module}, part of the add-in {addin}, as the module that failed.",
+      "fix": "Update or disable {addin}."
+    },
+    "operation_unfinished": {
+      "category": "sync",
+      "weight": 3,
+      "cause": "Revit crashed in the middle of {what}.",
+      "fix": "Check the server or network; reopen and repeat {what}."
+    },
+    "open_unfinished": {
+      "category": "corruption",
+      "weight": 3,
+      "cause": "Revit crashed while opening a model.",
+      "fix": "Open it with Audit (and Detach for workshared models); if that fails, restore a point."
+    },
+    "repeat_model": {
+      "category": "model_health",
+      "weight": 3,
+      "min_other_crashes": 2,
+      "days": 30,
+      "cause": "{model} has crashed {count} times in the last {days} days.",
+      "fix": "Do a health check: warnings, groups, links, in-place families; audit and compact."
+    },
+    "repeat_addin": {
+      "category": "addin",
+      "weight": 2,
+      "min_other_crashes": 1,
+      "days": 30,
+      "cause": "{addin} was loading when Revit stopped in {count} other sessions too.",
+      "fix": "Update or disable {addin}."
+    },
+    "random": {
+      "category": "random",
+      "cause": "No strong signal in the journal.",
+      "fix": "Note it; act only if it comes back."
+    },
+    "unknown": {
+      "category": "unknown",
+      "cause": "The journal just stops: Revit was killed, lost power, or crashed without leaving a trace.",
+      "fix": "Nothing to fix from here. If it repeats, check Windows updates, power settings and the Event Log."
+    },
+    "open_failed_link": {
+      "category": "corruption",
+      "weight": 5,
+      "cause": "{requested} would not open because its linked model {suspect} failed to load: Revit rebuilt the link from this computer's caches and then found damaged data ({code}). The model itself is probably fine.",
+      "fix": "Close Revit, use Reset Local Copy on {suspect} (it is listed as a link), then open {requested} again so the link downloads fresh. If it still fails, the link on ACC is damaged: ask its owner to open it with Audit and sync. Until then, open {requested} with Worksets > Specify and close the workset the link is on."
+    },
+    "open_failed_model": {
+      "category": "corruption",
+      "weight": 5,
+      "cause": "{suspect} would not open: Revit found damaged data ({code}).",
+      "fix": "Ask a colleague to open it. If it opens for them, the damage is in your local copy: close Revit, use Reset Local Copy on {suspect} and open it again. If it fails for them too, restore an earlier version in ACC (Version history) or open it with Audit."
+    }
+  }
+}

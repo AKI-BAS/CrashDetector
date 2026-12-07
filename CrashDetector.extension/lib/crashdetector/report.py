@@ -1,0 +1,237 @@
+# -*- coding: utf-8 -*-
+"""Find journals, parse them (with a cache), classify crashes and format the
+Crash Report text.
+
+PURE module: runs in pyRevit's IronPython 2.7 and in CPython 3 (tests).
+The button script (Crash Report.pushbutton/script.py) only adds the Revit
+and pyRevit UI around these functions.
+"""
+from __future__ import print_function
+
+import io
+import json
+import os
+import re
+
+from crashdetector import classify, journal
+
+RE_MAIN_JOURNAL = re.compile(r"^journal\.\d{4}\.txt$", re.I)
+CACHE_VERSION = 2
+
+EXIT_LABEL = {"clean": "clean", "crash": "CRASH", "killed": "killed",
+              "unknown": "unknown", "running": "running"}
+
+
+# ------------------------------------------------------------- finding
+
+def journal_dirs(localappdata, versions=None):
+    """[(version, folder)] for installed Revit versions that have journals,
+    newest version first. versions: list like ["2026"], or None for all."""
+    root = os.path.join(localappdata, "Autodesk", "Revit")
+    out = []
+    try:
+        names = os.listdir(root)
+    except (OSError, IOError):
+        return out
+    for name in names:
+        m = re.match(r"^Autodesk Revit (\d{4})$", name)
+        if not m or (versions and m.group(1) not in versions):
+            continue
+        folder = os.path.join(root, name, "Journals")
+        if os.path.isdir(folder):
+            out.append((m.group(1), folder))
+    out.sort(reverse=True)
+    return out
+
+
+def list_journals(folder, limit=None):
+    """Main session journals (journal.NNNN.txt), newest first."""
+    found = []
+    try:
+        names = os.listdir(folder)
+    except (OSError, IOError):
+        return found
+    for name in names:
+        if RE_MAIN_JOURNAL.match(name):
+            p = os.path.join(folder, name)
+            try:
+                found.append((os.path.getmtime(p), p))
+            except OSError:
+                pass
+    found.sort(reverse=True)
+    paths = [p for _, p in found]
+    return paths[:limit] if limit else paths
+
+
+# ------------------------------------------------------------- parsing
+
+def _stamp(path):
+    st = os.stat(path)
+    return [int(st.st_mtime), int(st.st_size)]
+
+
+def load_cache(cache_path):
+    if not cache_path or not os.path.exists(cache_path):
+        return {}
+    try:
+        with io.open(cache_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if data.get("version") != CACHE_VERSION:
+            return {}
+        return data.get("sessions", {})
+    except (ValueError, IOError, OSError):
+        return {}
+
+
+def save_cache(cache_path, cache):
+    if not cache_path:
+        return
+    folder = os.path.dirname(cache_path)
+    if folder and not os.path.isdir(folder):
+        os.makedirs(folder)
+    tmp = cache_path + ".tmp"
+    text = json.dumps({"version": CACHE_VERSION, "sessions": cache}, ensure_ascii=False)
+    with io.open(tmp, "w", encoding="utf-8") as f:
+        f.write(text if not isinstance(text, bytes) else text.decode("utf-8"))
+    if os.path.exists(cache_path):
+        os.remove(cache_path)
+    os.rename(tmp, cache_path)
+
+
+def load_sessions(paths, cache_path=None, current=None, on_progress=None):
+    """Parse journals, reusing cached results for unchanged files.
+
+    current: path of the journal Revit is writing now. It is parsed fresh
+    and its exit is shown as "running" (it hasn't ended)."""
+    cache = load_cache(cache_path)
+    sessions = []
+    changed = False
+    cur = os.path.normcase(os.path.abspath(current)) if current else None
+    for i, p in enumerate(paths):
+        if on_progress:
+            on_progress(i, len(paths))
+        key = os.path.normcase(os.path.abspath(p))
+        try:
+            stamp = _stamp(p)
+        except OSError:
+            continue
+        hit = cache.get(key)
+        if hit and hit.get("stamp") == stamp and key != cur:
+            s = hit["session"]
+        else:
+            try:
+                s = journal.parse_journal(p)
+            except Exception as e:   # noqa: BLE001 - one bad journal must not stop the list
+                s = journal.new_session(os.path.splitext(os.path.basename(p))[0], p)
+                s["exit_evidence"] = [{"line": 0, "text": "Could not read: %s" % e}]
+            if key != cur:
+                cache[key] = {"stamp": stamp, "session": s}
+                changed = True
+        if key == cur:
+            s = dict(s)
+            s["exit"] = "running"
+        sessions.append(s)
+    if changed:
+        try:
+            save_cache(cache_path, cache)
+        except (IOError, OSError):
+            pass
+    return sessions
+
+
+# ------------------------------------------------------------- rows
+
+def main_model_name(session):
+    for m in session.get("models", []):
+        if not m.get("link"):
+            return m.get("name") or os.path.basename(m.get("path", ""))
+    for f in reversed(session.get("open_failures", [])):
+        if f.get("requested"):
+            return f["requested"]
+    return ""
+
+
+def exit_label(session):
+    if session.get("exit") == "clean" and session.get("open_failures"):
+        return "OPEN FAILED"
+    return EXIT_LABEL.get(session.get("exit"), session.get("exit"))
+
+
+def build_rows(sessions, eventlog_for=None):
+    """Classify every non-clean session. Returns rows newest first:
+    {"session", "verdict", "label"}. eventlog_for(session) -> events list."""
+    rows = []
+    for s in sessions:
+        verdict = None
+        if s.get("exit") in ("crash", "unknown", "killed") or s.get("open_failures"):
+            ev = eventlog_for(s) if eventlog_for else None
+            verdict = classify.classify(s, eventlog=ev, history=sessions)
+        rows.append({"session": s, "verdict": verdict, "label": row_label(s, verdict)})
+    rows.sort(key=lambda r: r["session"].get("start") or "", reverse=True)
+    return rows
+
+
+def row_label(session, verdict):
+    when = (session.get("end") or session.get("start") or "????-??-??T??:??")[:16].replace("T", " ")
+    parts = [when, "Revit %s" % (session.get("revit_version") or "?"), exit_label(session)]
+    if verdict:
+        parts.append("%s (%s)" % (verdict["category"], verdict["confidence"]))
+    model = main_model_name(session)
+    if model:
+        parts.append(model)
+    parts.append(session.get("id", ""))
+    return "  |  ".join(parts)
+
+
+# ------------------------------------------------------------- report text
+
+WHAT = {
+    "addin": "Add-in", "graphics": "Graphics", "memory": "Memory",
+    "corruption": "Model corruption", "sync": "Sync / network",
+    "model_health": "Model health", "random": "Probably random",
+    "unknown": "Unknown",
+}
+
+
+def format_report(session, verdict):
+    """Markdown for pyRevit's output window."""
+    lines = []
+    lines.append("## %s, Revit %s (%s)" % (
+        session.get("id", "?"), session.get("revit_version", "?"), session.get("revit_build") or "?"))
+    lines.append("Started %s, ended %s. Exit: **%s**." % (
+        _t(session.get("start")), _t(session.get("end")),
+        exit_label(session)))
+    model = main_model_name(session)
+    if model:
+        lines.append("Model: %s" % model)
+    lines.append("")
+    if verdict is None:
+        lines.append("No crash in this session.")
+        return "\n".join(lines)
+    lines.append("### %s, %s confidence" % (WHAT.get(verdict["category"], verdict["category"]),
+                                            verdict["confidence"]))
+    lines.append("**Likely cause:** %s" % verdict["cause"])
+    lines.append("")
+    lines.append("**What to do:** %s" % verdict["fix"])
+    lines.append("")
+    lines.append("**Evidence** (journal lines):")
+    lines.append("")
+    lines.append("```")
+    for e in verdict["evidence"]:
+        where = "line %d" % e["line"] if e.get("line") else "     "
+        lines.append("%-11s %s" % (where, e["text"][:220]))
+    lines.append("```")
+    others = [s for s in verdict.get("signals", []) if s["category"] != verdict["category"] and s["weight"]]
+    if others:
+        lines.append("")
+        lines.append("Other signals, weaker: " + "; ".join(
+            "%s (%s)" % (s["cause"], WHAT.get(s["category"], s["category"])) for s in others))
+    lines.append("")
+    lines.append("Verdicts are pattern matching on the journal, not proof. Check the lines above.")
+    if session.get("journal_path"):
+        lines.append("Journal: `%s`" % session["journal_path"])
+    return "\n".join(lines)
+
+
+def _t(iso):
+    return (iso or "?").replace("T", " ")

@@ -1,0 +1,6 @@
+title: Crash Report
+tooltip: >-
+  Lists your recent Revit sessions and how they ended. Pick a crash to see
+  the likely cause, what to do, and the journal lines it is based on.
+  Shift+Click: all installed Revit versions, not just this one.
+author: Aki
