@@ -3,7 +3,7 @@
 
 PURE module: runs in pyRevit's IronPython 2.7 and in CPython 3 (tests).
 
-Revit hooks (CrashDetector.extension/hooks/) must return fast, so they never
+Revit hooks (hooks/ in the extension root) must return fast, so they never
 read journals. The buttons that do read journals save a small index
 (watch.json) of what went wrong before; the hooks only look things up in it
 and decide, with throttling, whether to show a quiet Windows notification.

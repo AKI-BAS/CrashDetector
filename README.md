@@ -15,13 +15,23 @@ recovery fast.
 > Settings. Not built yet: Open safely and save nudges.
 
 ## Install
-Put the folder in pyRevit's extensions folder, named with the `.extension`
-suffix:
+In pyRevit, open Extensions and install CrashDetector, or run:
 
 ```
-%APPDATA%\pyRevit\Extensions\CrashDetector.extension\
+pyrevit extend ui CrashDetector https://github.com/AKI-BAS/CrashDetector.git
 ```
-(or clone it there from Git). Reload pyRevit. A **CrashDetector** tab appears.
+
+Reload pyRevit. A **CrashDetector** tab appears.
+
+For development, keep a clone anywhere. In a folder listed under pyRevit
+Settings > Custom Extension Directories, add a folder link named
+`CrashDetector.extension` that points at the clone, for example:
+
+```
+mklink /J "S:\Pyrevit tools homemade\CrashDetector.extension" "D:\code\CrashDetector"
+```
+
+Then reload pyRevit.
 
 ## Safety: CrashDetector must never break Revit
 - **It never changes a model.** No transactions, no save, sync, delete or
@@ -311,7 +321,7 @@ folders, cloud project and model ids, model names and text typed into
 dialogs. `--check` makes it fail if a name is still there. Read the output
 before you commit it anyway.
 
-Run the tests from `CrashDetector.extension`: `python -m pytest tests`.
+Run the tests from the repo root: `python -m pytest tests`.
 
 Pure-Python modules (`journal`, `classify`, `snapshots`, `dashboard`) run in
 CPython for testing, against real journals in `tests/fixtures/journals/`.
