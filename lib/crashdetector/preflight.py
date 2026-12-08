@@ -63,14 +63,21 @@ def check_culprits(facts, entries):
         return _check("culprits", OK, "Items that crashed Revit before",
                       "Nothing in this model was named in a past crash.")
     lookup = facts.get("lookup")
+
+    def look(n):
+        if not lookup:
+            return True, ""
+        try:
+            return lookup(n)
+        except Exception:   # noqa: BLE001 - a failed lookup just means "unknown"
+            return True, ""
+
+    def named(cls, n, label):
+        return "%s %d%s" % (culprits.words(cls), n, (" (%s)" % label) if label else "")
+
     items, actions, ev, live = [], [], [], 0
     for e in mine[:MAX_ITEMS]:
-        exists, label = (True, "")
-        if lookup:
-            try:
-                exists, label = lookup(e["id"])
-            except Exception:   # noqa: BLE001 - a failed lookup just means "unknown"
-                exists, label = True, ""
+        exists, label = look(e["id"])
         text = culprits.describe(e)
         if label:
             text = text.replace(" %d " % e["id"], " %d (%s) " % (e["id"], label), 1)
@@ -79,11 +86,29 @@ def check_culprits(facts, entries):
         else:
             live += 1
             if e["kind"] == "element":
-                actions.append({"id": "select", "label": "Select %s %d" % (culprits.words(e["cls"]), e["id"]),
-                                "element_id": e["id"]})
+                views = [v for v in e.get("view_ids") or [] if look(v)[0]]
+                covered = [x for x in mine[:MAX_ITEMS] if x["kind"] == "view" and x["id"] in views
+                           and e["id"] in (x.get("element_ids") or [])]
+                if covered:
+                    pass                        # the view's button opens it and selects this item
+                elif views:
+                    actions.append({"id": "show_in_view", "label": "Show %s %d" % (culprits.words(e["cls"]), e["id"]),
+                                    "view_id": views[0], "element_ids": [e["id"]]})
+                else:
+                    actions.append({"id": "select", "label": "Select %s %d" % (culprits.words(e["cls"]), e["id"]),
+                                    "element_id": e["id"]})
             else:
-                actions.append({"id": "open_view", "label": "Open %s %d" % (culprits.words(e["cls"]), e["id"]),
-                                "element_id": e["id"]})
+                shown = []
+                for n, cls in zip(e.get("element_ids") or [], e.get("element_cls") or []):
+                    ok, lab = look(n)
+                    if ok:
+                        shown.append(n)
+                        text += " While drawing it, Revit was handling %s." % named(cls, n, lab)
+                actions.append({"id": "show_in_view",
+                                "label": ("Open %s %d and select the item%s" % (
+                                    culprits.words(e["cls"]), e["id"], "s" if len(shown) > 1 else ""))
+                                if shown else "Open %s %d" % (culprits.words(e["cls"]), e["id"]),
+                                "view_id": e["id"], "element_ids": shown})
         items.append(text)
         for sid, line, txt in e["lines"][:1]:
             ev.append(("%s line %d" % (sid, line), view.clean_line(txt)))

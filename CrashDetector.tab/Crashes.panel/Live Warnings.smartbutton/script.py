@@ -21,11 +21,9 @@ def __selfinit__(script_cmp, ui_button_cmp, __rvt__):
 
 
 def refresh_index(app):
-    paths = []
-    for _, folder in report.journal_dirs(os.environ.get("LOCALAPPDATA", ""), [str(app.VersionNumber)]):
-        paths.extend(report.list_journals(folder, 60))
+    paths = report.recent_journals(os.environ.get("LOCALAPPDATA", ""), [str(app.VersionNumber)], "watch")
     sessions = report.load_sessions(paths, cache_path=os.path.join(app_dir(), "cache", "sessions.json"),
-                                    current=app.RecordingJournalFilename)
+                                    current=app.RecordingJournalFilename, quick=True)
     watch.save_index(app_dir(), report.build_rows(sessions), cloudcache.known_cloud_models(sessions))
 
 

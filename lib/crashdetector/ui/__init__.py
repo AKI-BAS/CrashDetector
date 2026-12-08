@@ -912,19 +912,53 @@ STATUS_WORDS = {"risk": ("Fix first", "bad"), "warn": ("Keep an eye on", "warn")
 
 
 class PreflightWindow(Base):
-    """The result of preflight.run, one card per check, worst first."""
+    """The result of preflight.run, one card per check, worst first.
 
-    def __init__(self, result, on_action=None):
+    Stays open while you work (modeless). on_action(act, window) and
+    on_rerun(window) only queue work for Revit; the window shows what happened
+    through note(text) and load(result, checked_at)."""
+
+    def __init__(self, result, on_action=None, on_rerun=None, checked_at=""):
         Base.__init__(self, PREFLIGHT_XAML)
         self.on_action = on_action
+        self.on_rerun = on_rerun
+        self.load(result, checked_at)
+
+    def note(self, text, color=None):
+        try:
+            self.status.Text = text or ""
+            self.status.Foreground = brush(color or BLUE)
+        except Exception:   # noqa: BLE001
+            pass
+
+    def load(self, result, checked_at=""):
         body = self.el("Body")
+        body.Children.Clear()
+        bar = Grid()
+        bar.Margin = Thickness(0, 14, 0, 0)
+        bar.ColumnDefinitions.Add(ColumnDefinition())
+        c2 = ColumnDefinition()
+        c2.Width = GridLength.Auto
+        bar.ColumnDefinitions.Add(c2)
+        info = StackPanel()
+        info.Children.Add(self.text("Pre-flight check" + ((", checked " + checked_at) if checked_at else ""),
+                                    12.5, PENCIL))
+        self.status = self.text("", 12.5, BLUE, margin=(0, 4, 0, 0))
+        info.Children.Add(self.status)
+        bar.Children.Add(info)
+        if self.on_rerun:
+            again = self.button("Run again", False, lambda: self.on_rerun(self))
+            again.HorizontalAlignment = HorizontalAlignment.Right
+            again.VerticalAlignment = VerticalAlignment.Top
+            Grid.SetColumn(again, 1)
+            bar.Children.Add(again)
+        body.Children.Add(bar)
         top = Grid()
         top.ColumnDefinitions.Add(ColumnDefinition())
         cd = ColumnDefinition()
         cd.Width = GridLength.Auto
         top.ColumnDefinitions.Add(cd)
         left = StackPanel()
-        left.Children.Add(self.text("Pre-flight check", 12.5, PENCIL, margin=(0, 18, 0, 0)))
         h = TextBlock()
         h.FontFamily = self.f_head
         h.FontSize = 40
@@ -950,7 +984,8 @@ class PreflightWindow(Base):
             body.Children.Add(self._card(c))
         body.Children.Add(self.text(
             "This lowers the risk of a crash. It cannot rule one out. Every finding comes from "
-            "your own Revit journals, this PC and the open model; nothing is sent anywhere.",
+            "your own Revit journals, this PC and the open model; nothing is sent anywhere. "
+            "This window stays open while you work; close it when you are done.",
             12, PENCIL, margin=(0, 16, 0, 0)))
 
     def _card(self, c):

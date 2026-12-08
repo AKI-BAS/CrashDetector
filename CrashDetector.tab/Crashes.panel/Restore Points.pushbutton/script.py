@@ -12,8 +12,6 @@ from pyrevit import forms
 from crashdetector import report, snaphook, snapshots, view
 from crashdetector.log import app_dir, log
 
-LIMIT = 60
-
 uiapp = __revit__                                # noqa: F821 (pyRevit global)
 app = uiapp.Application
 LOCALAPPDATA = os.environ.get("LOCALAPPDATA", "")
@@ -27,11 +25,9 @@ def documents():
 def crash_rows():
     """Recent sessions from the journal cache, to mark 'last copy before the crash'."""
     try:
-        paths = []
-        for _, folder in report.journal_dirs(LOCALAPPDATA, [str(app.VersionNumber)]):
-            paths.extend(report.list_journals(folder, LIMIT))
+        paths = report.recent_journals(LOCALAPPDATA, [str(app.VersionNumber)], "restore")
         sessions = report.load_sessions(paths, cache_path=os.path.join(app_dir(), "cache", "sessions.json"),
-                                        current=app.RecordingJournalFilename)
+                                        current=app.RecordingJournalFilename, quick=True)
         return report.build_rows(sessions)
     except Exception:   # noqa: BLE001 - the badges are a bonus, the list still works
         log("Restore Points: could not read journals:\n" + traceback.format_exc())

@@ -33,9 +33,7 @@ def open_cloud_guids():
 
 
 def make_flow(version):
-    paths = []
-    for _, folder in report.journal_dirs(LOCALAPPDATA, [version]):
-        paths.extend(report.list_journals(folder))
+    paths = report.recent_journals(LOCALAPPDATA, [version], "reset")
     with forms.ProgressBar(title="Reading journals ({value} of {max_value})") as pb:
         sessions = report.load_sessions(
             paths, cache_path=os.path.join(app_dir(), "cache", "sessions.json"),

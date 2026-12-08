@@ -63,8 +63,13 @@ def test_repeat_culprit_in_the_open_model_is_a_risk():
     c = by_id(res)["culprits"]
     assert c["status"] == "risk"
     assert "plan view 8129245 (Plan Level 1)" in c["detail"]
-    assert {"id": "open_view", "label": "Open plan view 8129245", "element_id": 8129245} in c["actions"]
-    assert any(a["id"] == "select" and a["element_id"] == 7697868 for a in c["actions"])
+    assert {"id": "show_in_view", "label": "Open plan view 8129245 and select the item",
+            "view_id": 8129245, "element_ids": [7697868]} in c["actions"]
+    # the floor plan names the annotation Revit was drawing, and the button selects it there
+    assert {"id": "show_in_view", "label": "Open plan view 8129289 and select the item",
+            "view_id": 8129289, "element_ids": [8231190]} in c["actions"]
+    assert "While drawing it, Revit was handling dimension 8231190" in c["detail"]
+    assert not any(a["id"] == "select" for a in c["actions"])   # no second button for the same item
     assert c["evidence"][0][0] == "journal.0264 line 13322"
     assert res["checks"][0]["status"] == "risk"
     assert res["headline"].startswith("Model_04.rvt: 1 thing to fix first")

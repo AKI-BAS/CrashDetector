@@ -14,8 +14,6 @@ from pyrevit import forms, script
 from crashdetector import classify, cloudcache, eventlog, report, resetflow, view, watch
 from crashdetector.log import app_dir, log
 
-LIMIT = 25
-
 app = __revit__.Application                      # noqa: F821 (pyRevit global)
 shift = __shiftclick__                           # noqa: F821 (pyRevit global)
 LOCALAPPDATA = os.environ.get("LOCALAPPDATA", "")
@@ -34,16 +32,13 @@ def open_cloud_guids():
 
 def load():
     version = str(app.VersionNumber)
-    dirs = report.journal_dirs(LOCALAPPDATA, None if shift else [version])
-    if not dirs:
+    if not report.journal_dirs(LOCALAPPDATA, None if shift else [version]):
         return None, None
-    paths = []
-    for _, folder in dirs:
-        paths.extend(report.list_journals(folder, LIMIT))
+    paths = report.recent_journals(LOCALAPPDATA, None if shift else [version], "report")
     with forms.ProgressBar(title="Reading journals ({value} of {max_value})") as pb:
         sessions = report.load_sessions(
             paths, cache_path=os.path.join(app_dir(), "cache", "sessions.json"),
-            current=app.RecordingJournalFilename,
+            current=app.RecordingJournalFilename, quick=True,
             on_progress=lambda i, n: pb.update_progress(i + 1, n))
     rows = report.build_rows(sessions)
     watch.save_index(app_dir(), rows, cloudcache.known_cloud_models(sessions))

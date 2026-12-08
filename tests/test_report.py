@@ -184,3 +184,53 @@ def test_button_errors_are_caught_and_logged(monkeypatch, tmp_path):
     assert alerts and "log.txt" in alerts[0]
     log = os.path.join(os.environ["LOCALAPPDATA"], "CrashDetector", "log.txt")
     assert "UI broke" in open(log).read()
+
+
+# ------------------------------------------------------------- quick reading
+
+def _fx(name):
+    import glob
+    return glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "journals", name, "*.txt"))[0]
+
+
+def test_quick_check_skips_only_clean_untroubled_journals():
+    from crashdetector import report as R
+    s = R.quick_check(_fx("clean_saves_2025"))
+    assert s and s["light"] and s["exit"] == "clean" and s["revit_version"] == "2025"
+    assert s["start"] == "2026-11-02T22:06:19" and s["end"] == "2026-11-03T08:15:30"
+    assert [m["name"] for m in s["models"]] == ["Model_05.rvt"]     # the name is kept
+    assert s["user"] == "user2"
+    for name in ("crash_view_link_2025", "crash_enable_worksharing_2026", "open_failed_link_cache_2025",
+                 "crash_low_ram_network_2025_abbrev"):
+        assert R.quick_check(_fx(name)) is None, name
+
+
+def test_quick_and_full_agree_on_exit(tmp_path):
+    import glob
+    from crashdetector import report as R
+    paths = sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "journals", "*", "*.txt")))
+    cache = str(tmp_path / "c.json")
+    quick = R.load_sessions(paths, cache_path=cache, quick=True)
+    full = R.load_sessions(paths, cache_path=cache)          # light cache entries are not reused here
+    assert [s["exit"] for s in quick] == [s["exit"] for s in full]
+    assert [bool(s.get("open_failures")) for s in quick] == [bool(s.get("open_failures")) for s in full]
+    assert any(s.get("light") for s in quick) and not any(s.get("light") for s in full)
+    assert [[m["name"] for m in s["models"]] for s in quick] == [[m["name"] for m in s["models"]] for s in full]
+
+
+def test_recent_journals_limit_and_age(tmp_path):
+    import time
+    from crashdetector import report as R
+    folder = tmp_path / "Autodesk" / "Revit" / "Autodesk Revit 2025" / "Journals"
+    folder.mkdir(parents=True)
+    now = time.time()
+    for i in range(30):
+        p = folder / ("journal.%04d.txt" % i)
+        p.write_text("x")
+        os.utime(str(p), (now - i * 86400, now - i * 86400))
+    got = R.recent_journals(str(tmp_path), ["2025"], "preflight", now=now)
+    assert len(got) == 20 and got[0].endswith("journal.0000.txt")
+    got = R.recent_journals(str(tmp_path), ["2025"], "report", now=now)
+    assert len(got) == 15
+    old = R.recent_journals(str(tmp_path), ["2025"], "dashboard", now=now + 200 * 86400)
+    assert old == []

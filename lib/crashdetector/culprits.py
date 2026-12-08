@@ -58,12 +58,17 @@ def from_session(session, verdict=None):
             continue
         base = {"model": model, "t": e.get("t"), "line": e.get("line"), "func": m.group("func"),
                 "text": e["text"]}
-        if m.group("element"):
-            add(dict(base, kind="element", key="element:%s:%s" % (model, m.group("element")),
-                     id=int(m.group("element")), cls=m.group("cls")))
-        if m.group("view"):
-            add(dict(base, kind="view", key="view:%s:%s" % (model, m.group("view")),
-                     id=int(m.group("view")), cls=m.group("vcls")))
+        el = int(m.group("element")) if m.group("element") else None
+        vw = int(m.group("view")) if m.group("view") else None
+        if el is not None:
+            add(dict(base, kind="element", key="element:%s:%s" % (model, el), id=el, cls=m.group("cls"),
+                     view_ids=[vw] if vw is not None else [], view_cls=m.group("vcls")))
+        if vw is not None:
+            add(dict(base, kind="view", key="view:%s:%s" % (model, vw), id=vw, cls=m.group("vcls"),
+                     element_ids=[el] if el is not None else [],
+                     element_cls=[m.group("cls")] if el is not None else []))
+        elif el is None:
+            continue
     for f in session.get("open_failures") or []:
         if f.get("suspect_is_link") and f.get("suspect"):
             add({"kind": "link_cache", "key": "link_cache:%s" % (f.get("suspect_guid") or f["suspect"]),
@@ -90,7 +95,17 @@ def tally(rows):
             e = found.get(c["key"])
             if e is None:
                 e = dict(c, count=0, failures=0, last="", sessions=[], lines=[])
+                for k in ("view_ids", "element_ids", "element_cls"):
+                    if k in c:
+                        e[k] = list(c[k])
                 found[c["key"]] = e
+            else:                               # the same view with other items, and so on
+                for k in ("view_ids", "element_ids"):
+                    for v in c.get(k) or []:
+                        if v not in e[k]:
+                            e[k].append(v)
+                            if k == "element_ids":
+                                e["element_cls"].append(c["element_cls"][c[k].index(v)])
             e["count"] += 1
             if failed(s):
                 e["failures"] += 1

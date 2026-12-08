@@ -44,8 +44,9 @@ def journal_dirs(localappdata, versions=None):
     return out
 
 
-def list_journals(folder, limit=None):
-    """Main session journals (journal.NNNN.txt), newest first."""
+def list_journals(folder, limit=None, since=None):
+    """Main session journals (journal.NNNN.txt), newest first.
+    since: a time.time() value; older journals are left out."""
     found = []
     try:
         names = os.listdir(folder)
@@ -55,12 +56,36 @@ def list_journals(folder, limit=None):
         if RE_MAIN_JOURNAL.match(name):
             p = os.path.join(folder, name)
             try:
+                mt = os.path.getmtime(p)
+            except OSError:
+                continue
+            if since is None or mt >= since:
+                found.append((mt, p))
+    found.sort(reverse=True)
+    paths = [p for _, p in found]
+    return paths[:limit] if limit else paths
+
+
+# How many journals each button reads at most, and how far back (days).
+# Kept small on purpose: the buttons run inside Revit and must feel quick.
+SCOPE = {"preflight": (20, 30), "report": (15, 30), "dashboard": (60, 90),
+         "watch": (20, 30), "restore": (20, 30), "reset": (20, 60)}
+
+
+def recent_journals(localappdata, versions, kind, now=None):
+    """Newest journals over the given Revit versions, at most SCOPE[kind]."""
+    import time
+    limit, days = SCOPE[kind]
+    since = (now or time.time()) - days * 86400
+    found = []
+    for _, folder in journal_dirs(localappdata, versions):
+        for p in list_journals(folder, limit, since):
+            try:
                 found.append((os.path.getmtime(p), p))
             except OSError:
                 pass
     found.sort(reverse=True)
-    paths = [p for _, p in found]
-    return paths[:limit] if limit else paths
+    return [p for _, p in found[:limit]]
 
 
 # ------------------------------------------------------------- parsing
@@ -98,11 +123,101 @@ def save_cache(cache_path, cache):
     os.rename(tmp, cache_path)
 
 
-def load_sessions(paths, cache_path=None, current=None, on_progress=None):
+# Anything that may mean trouble: such a journal is always read in full.
+TROUBLE = [b"System exception", b"could not be opened", b"ArchiveException", b"captureTryCrash",
+           b"ExceptionCode=", b"Fatal", b"program terminated", b"Unrecoverable", b"File abbreviated"]
+# Lines the parser needs to name the models (and saves, syncs, opens).
+MODEL_LINES = [b"registered for document", b"[Jrn.Content.", b"Jrn.Data", b"ModelPath Created",
+               b"Jrn.RibbonEvent", b"Rvt.Attr.Worksharing", b"Jrn.Command", b'"Username"']
+CHUNK = 4 * 1024 * 1024
+
+
+def _lines_with(block, words):
+    """(offset, line) for every line in block that contains one of words,
+    plus the lines a statement ending in '_' continues onto."""
+    found = {}
+    for w in words:
+        pos = block.find(w)
+        while pos != -1:
+            start = block.rfind(b"\n", 0, pos) + 1
+            end = block.find(b"\n", pos)
+            end = len(block) if end == -1 else end
+            while start not in found:
+                line = block[start:end].rstrip(b"\r")
+                found[start] = line
+                if not line.endswith(b"_") or end >= len(block):
+                    break
+                start = end + 1
+                end = block.find(b"\n", start)
+                end = len(block) if end == -1 else end
+            pos = block.find(w, end)
+    return sorted(found.items())
+
+
+def quick_check(path):
+    """A session for a journal that ended cleanly with no sign of trouble,
+    built from the few lines that name its models instead of every line.
+    None: the journal needs a full read."""
+    kept = []
+    try:
+        size = os.path.getsize(path)
+        with open(path, "rb") as f:
+            head = f.read(8192)
+            if b"\x00" in head[:400]:          # UTF-16: let the full parser handle it
+                return None
+            f.seek(max(0, size - 8192))
+            tail = f.read()
+            if b"finished recording journal file" not in tail:
+                return None
+            f.seek(0)
+            carry = b""
+            while True:
+                chunk = f.read(CHUNK)
+                block = carry + chunk
+                if chunk:
+                    cut = block.rfind(b"\n") + 1
+                    block, carry = block[:cut], block[cut:]
+                if not block:
+                    break
+                for m in TROUBLE:
+                    if m in block:
+                        return None
+                kept.extend(line for _, line in _lines_with(block, MODEL_LINES))
+                if not chunk:
+                    break
+    except (IOError, OSError):
+        return None
+    jid = os.path.splitext(os.path.basename(path))[0]
+    text = [x.decode("cp1252", "replace") for x in kept]
+    s = journal.parse_lines(text, jid, path, dump_files=[])
+    s["exit"] = "clean"
+    s["light"] = True
+    s["exit_evidence"] = []
+    s["start"] = s["end"] = None
+    for line in head.decode("cp1252", "replace").splitlines():
+        m = journal.RE_TIME.match(line)
+        if m and not s["start"]:
+            s["start"] = journal._iso(m)
+        r = journal.RE_RELEASE.match(line)
+        if r and not s["revit_version"]:
+            s["revit_version"] = r.group(1)
+        b = journal.RE_BUILD.match(line)
+        if b and not s["revit_build"]:
+            s["revit_build"] = b.group(1)
+    for line in tail.decode("cp1252", "replace").splitlines():
+        m = journal.RE_TIME.match(line)
+        if m:
+            s["end"] = journal._iso(m)
+    return s
+
+
+def load_sessions(paths, cache_path=None, current=None, on_progress=None, quick=False):
     """Parse journals, reusing cached results for unchanged files.
 
     current: path of the journal Revit is writing now. It is parsed fresh
-    and its exit is shown as "running" (it hasn't ended)."""
+    and its exit is shown as "running" (it hasn't ended).
+    quick: journals that ended cleanly with no sign of trouble are not read
+    line by line (much faster); they have no model names or events."""
     cache = load_cache(cache_path)
     sessions = []
     changed = False
@@ -116,11 +231,13 @@ def load_sessions(paths, cache_path=None, current=None, on_progress=None):
         except OSError:
             continue
         hit = cache.get(key)
-        if hit and hit.get("stamp") == stamp and key != cur:
+        if hit and hit.get("stamp") == stamp and key != cur and \
+                (quick or not hit["session"].get("light")):
             s = hit["session"]
         else:
+            s = quick_check(p) if quick and key != cur else None
             try:
-                s = journal.parse_journal(p)
+                s = s or journal.parse_journal(p)
             except Exception as e:   # noqa: BLE001 - one bad journal must not stop the list
                 s = journal.new_session(os.path.splitext(os.path.basename(p))[0], p)
                 s["exit_evidence"] = [{"line": 0, "text": "Could not read: %s" % e}]

@@ -4,14 +4,16 @@ the things that made Revit fail before. Judging lives in crashdetector.preflight
 (pure, tested); this script only collects facts from Revit and Windows.
 """
 import os
+import time
 import traceback
+
+# The window stays open after this script ends; pyRevit must keep the engine alive.
+__persistentengine__ = True
 
 from pyrevit import forms, script
 
 from crashdetector import cloudcache, preflight, report, resetflow, watch
 from crashdetector.log import app_dir, log
-
-LIMIT = 60
 
 uiapp = __revit__                                # noqa: F821 (pyRevit global)
 app = uiapp.Application
@@ -64,22 +66,29 @@ def lookup(doc):
         el = doc.GetElement(element_id(n))
         if el is None:
             return False, ""
+        parts = []
+        try:
+            if el.Category is not None:
+                parts.append(el.Category.Name)
+        except Exception:   # noqa: BLE001
+            pass
         try:
             from Autodesk.Revit.DB import Element
-            return True, Element.Name.__get__(el) or ""
+            name = Element.Name.__get__(el) or ""
+            if name and name not in parts:
+                parts.append(name)
         except Exception:   # noqa: BLE001
-            return True, ""
+            pass
+        return True, ": ".join(parts)
     return run
 
 
 def load_rows():
-    paths = []
-    for _, folder in report.journal_dirs(LOCALAPPDATA, [str(app.VersionNumber)]):
-        paths.extend(report.list_journals(folder, LIMIT))
+    paths = report.recent_journals(LOCALAPPDATA, [str(app.VersionNumber)], "preflight")
     with forms.ProgressBar(title="Reading journals ({value} of {max_value})") as pb:
         sessions = report.load_sessions(
             paths, cache_path=os.path.join(app_dir(), "cache", "sessions.json"),
-            current=app.RecordingJournalFilename,
+            current=app.RecordingJournalFilename, quick=True,
             on_progress=lambda i, n: pb.update_progress(i + 1, n))
     rows = report.build_rows(sessions)
     watch.save_index(app_dir(), rows, cloudcache.known_cloud_models(sessions))
@@ -105,39 +114,24 @@ def open_cloud_guids():
     return guids
 
 
-def on_action(uidoc, sessions):
-    doc = uidoc.Document
-
-    def run(act, window):
-        if act["id"] == "select":
-            from System.Collections.Generic import List
-            from Autodesk.Revit.DB import ElementId
-            ids = List[ElementId]()
-            ids.Add(element_id(act["element_id"]))
-            uidoc.Selection.SetElementIds(ids)
-            try:
-                uidoc.ShowElements(ids)
-            except Exception:   # noqa: BLE001 - not every element can be shown in this view
-                pass
-            window.Close()
-        elif act["id"] == "open_view":
-            v = doc.GetElement(element_id(act["element_id"]))
-            if v is not None:
-                uidoc.RequestViewChange(v)
-            window.Close()
-        elif act["id"] == "reset":
-            from crashdetector import ui
-            flow = resetflow.Flow(sessions, LOCALAPPDATA, str(app.VersionNumber),
-                                  os.path.join(app_dir(), "cache-backup"), open_cloud_guids, log)
-            ui.ResetWindow(flow, preselect_guid=act.get("target_guid")).show_dialog()
-    return run
+KEY = "CrashDetector.PreflightWindow"
 
 
-def main():
-    uidoc = uiapp.ActiveUIDocument
-    if uidoc is None:
-        forms.alert("Open a model first, then run the Pre-flight Check.")
-        return
+def open_window():
+    """The Pre-flight window if it is still open (it is kept between clicks)."""
+    try:
+        from System import AppDomain
+        w = AppDomain.CurrentDomain.GetData(KEY)
+        if w is not None and w.IsVisible:
+            return w
+    except Exception:   # noqa: BLE001
+        pass
+    return None
+
+
+def check(uiapp_):
+    """Collect facts from Revit and this PC, judge them. (result, sessions)."""
+    uidoc = uiapp_.ActiveUIDocument
     doc = uidoc.Document
     sessions, rows = load_rows()
     facts = {"model": model_file_name(doc), "ram": ram(), "links": [], "addins": [],
@@ -151,10 +145,138 @@ def main():
     except Exception:   # noqa: BLE001
         log("Pre-flight: could not list links:\n" + traceback.format_exc())
     facts["addins"] = running_addins(sessions)
-    result = preflight.run(facts, rows, cloudcache.known_cloud_models(sessions))
+    return preflight.run(facts, rows, cloudcache.known_cloud_models(sessions)), sessions
+
+
+def show_in_view(uidoc, act):
+    """Open the view and select the items in it. Returns a short note."""
+    from System.Collections.Generic import List
+    from Autodesk.Revit.DB import ElementId
+    doc = uidoc.Document
+    opened = ""
+    vid = act.get("view_id")
+    if vid:
+        v = doc.GetElement(element_id(vid))
+        if v is None:
+            return "That view is no longer in the model."
+        try:
+            uidoc.ActiveView = v
+        except Exception:   # noqa: BLE001 - some contexts only allow a request
+            uidoc.RequestViewChange(v)
+        opened = v.Name
+    ids = List[ElementId]()
+    for n in act.get("element_ids") or ([act["element_id"]] if act.get("element_id") else []):
+        if doc.GetElement(element_id(n)) is not None:
+            ids.Add(element_id(n))
+    if ids.Count:
+        uidoc.Selection.SetElementIds(ids)
+        try:
+            uidoc.ShowElements(ids)
+        except Exception:   # noqa: BLE001 - not every element can be shown in this view
+            pass
+    if opened and ids.Count:
+        return "Opened %s and selected %d item%s. It is highlighted in the view." % (
+            opened, ids.Count, "" if ids.Count == 1 else "s")
+    if opened:
+        return "Opened %s." % opened
+    return "Selected %d item%s." % (ids.Count, "" if ids.Count == 1 else "s")
+
+
+def make_window(result, sessions):
+    """A modeless window: its buttons queue work through an ExternalEvent,
+    because Revit only takes API calls from a modeless window that way."""
+    from Autodesk.Revit.UI import IExternalEventHandler, ExternalEvent
+    from crashdetector import ui
+
+    class Handler(IExternalEventHandler):
+        def __init__(self):
+            self.job = None
+
+        def Execute(self, uiapp_):
+            job, self.job = self.job, None
+            if job is None:
+                return
+            try:
+                job(uiapp_)
+            except:   # noqa: E722 - .NET errors too; never let this reach Revit
+                log("Pre-flight action failed:\n" + traceback.format_exc())
+                try:
+                    state["win"].note("That did not work. Details are in "
+                                      "%LOCALAPPDATA%\\CrashDetector\\log.txt.")
+                except Exception:   # noqa: BLE001
+                    pass
+
+        def GetName(self):
+            return "CrashDetector Pre-flight"
+
+    handler = Handler()
+    event = ExternalEvent.Create(handler)
+    state = {"sessions": sessions, "model": result.get("model")}
+
+    def queue(job):
+        handler.job = job
+        event.Raise()
+
+    def on_action(act, win):
+        def job(uiapp_):
+            uidoc = uiapp_.ActiveUIDocument
+            if uidoc is None or model_file_name(uidoc.Document).lower() != (state["model"] or "").lower():
+                win.note("Switch back to %s first, or click Run again for the model you have open."
+                         % state["model"])
+                return
+            if act["id"] in ("show_in_view", "select", "open_view"):
+                if act["id"] == "open_view":
+                    act = dict(act, view_id=act.get("element_id"), element_ids=[], element_id=None)
+                win.note(show_in_view(uidoc, act))
+            elif act["id"] == "reset":
+                flow = resetflow.Flow(state["sessions"], LOCALAPPDATA, str(app.VersionNumber),
+                                      os.path.join(app_dir(), "cache-backup"), open_cloud_guids, log)
+                ui.ResetWindow(flow, preselect_guid=act.get("target_guid")).show_dialog()
+        win.note("Working...", PENCIL_GREY)
+        queue(job)
+
+    def on_rerun(win):
+        def job(uiapp_):
+            if uiapp_.ActiveUIDocument is None:
+                win.note("Open a model first.")
+                return
+            res, sess = check(uiapp_)
+            state["sessions"], state["model"] = sess, res.get("model")
+            win.load(res, time.strftime("%H:%M"))
+            win.note("Checked again.")
+        win.note("Checking again...", PENCIL_GREY)
+        queue(job)
+
+    win = ui.PreflightWindow(result, on_action=on_action, on_rerun=on_rerun,
+                             checked_at=time.strftime("%H:%M"))
+    state["win"] = win
+    win.cd_keep = (handler, event)          # keep them alive as long as the window
+    return win
+
+
+PENCIL_GREY = "#8A8880"
+
+
+def main():
+    w = open_window()
+    if w is not None:                       # already open: bring it back, don't read again
+        try:
+            from System.Windows import WindowState
+            if w.WindowState == WindowState.Minimized:
+                w.WindowState = WindowState.Normal
+        except Exception:   # noqa: BLE001
+            pass
+        w.Activate()
+        return
+    if uiapp.ActiveUIDocument is None:
+        forms.alert("Open a model first, then run the Pre-flight Check.")
+        return
+    result, sessions = check(uiapp)
     try:
-        from crashdetector import ui
-        ui.PreflightWindow(result, on_action=on_action(uidoc, sessions)).show_dialog()
+        win = make_window(result, sessions)
+        from System import AppDomain
+        AppDomain.CurrentDomain.SetData(KEY, win)
+        win.show()
     except Exception:   # noqa: BLE001 - never leave the user with nothing
         log("Pre-flight window failed, using the output window:\n" + traceback.format_exc())
         out = script.get_output()

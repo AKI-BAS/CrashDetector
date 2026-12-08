@@ -13,8 +13,6 @@ from pyrevit import forms
 from crashdetector import cloudcache, dashboard, report, snapshots, watch
 from crashdetector.log import app_dir, log
 
-LIMIT = 200          # journals per Revit version (the cache keeps re-runs quick)
-
 app = __revit__.Application                      # noqa: F821 (pyRevit global)
 shift = __shiftclick__                           # noqa: F821 (pyRevit global)
 LOCALAPPDATA = os.environ.get("LOCALAPPDATA", "")
@@ -22,14 +20,11 @@ UI_DIR = os.path.join(os.path.dirname(dashboard.__file__), "ui")
 
 
 def main():
-    dirs = report.journal_dirs(LOCALAPPDATA, None if shift else [str(app.VersionNumber)])
-    paths = []
-    for _, folder in dirs:
-        paths.extend(report.list_journals(folder, LIMIT))
+    paths = report.recent_journals(LOCALAPPDATA, None if shift else [str(app.VersionNumber)], "dashboard")
     with forms.ProgressBar(title="Reading journals ({value} of {max_value})") as pb:
         sessions = report.load_sessions(
             paths, cache_path=os.path.join(app_dir(), "cache", "sessions.json"),
-            current=app.RecordingJournalFilename,
+            current=app.RecordingJournalFilename, quick=True,
             on_progress=lambda i, n: pb.update_progress(i + 1, n))
     rows = report.build_rows(sessions)
     watch.save_index(app_dir(), rows, cloudcache.known_cloud_models(sessions))

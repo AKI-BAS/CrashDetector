@@ -47,6 +47,11 @@ Then reload pyRevit.
 - **Off switch.** Create an empty file called `OFF` in
   `%LOCALAPPDATA%\CrashDetector` (or set `"safe_mode": true` in
   `settings.json`) and every hook stops. The buttons still work.
+- **Quick buttons.** Each button reads only recent journals (Pre-flight
+  Check: the newest 20 from the last 30 days, Crash Report 15, Dashboard 60
+  from 90 days; see `report.SCOPE`). Journals that ended cleanly with no sign
+  of trouble are only skimmed for a few markers, not read line by line, and
+  every result is cached, so the second run is near instant.
 - **Fast hooks.** No journal reading in hooks. Memory is measured at most
   once a minute. Restore point copies run in their own low-priority process.
 - **Windows.** Every click in a CrashDetector window is wrapped: an error
@@ -77,7 +82,10 @@ Then reload pyRevit.
   failed to load before (with Reset), add-ins running now that were involved
   in crashes, this model's crash history and its warning count. Judging is in
   `preflight.py` and `culprits.py` (pure, tested). It lowers the risk of a
-  crash; it cannot rule one out.
+  crash; it cannot rule one out. The window stays open while you work: "Open
+  plan view N and select the item" opens the view and selects the element
+  Revit was drawing when it failed (named with its category). Run again
+  re-checks; clicking the ribbon button again brings the open window back.
 - **Live Warnings** (built, on by default, the button turns them on or off):
   quiet Windows notifications while you work, from hooks in `hooks/`. They
   fire when you open a view that crashed Revit before (once a day per view),
