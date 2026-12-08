@@ -1,0 +1,17 @@
+{
+    "extensions": [
+        {
+            "builtin": "False",
+            "type": "extension",
+            "rocket_mode_compatible": "False",
+            "name": "CrashDetector",
+            "description": "Explains Revit crashes from your journals, warns before risky conditions, and keeps restore points of your models.",
+            "author": "Aki",
+            "author_profile": "https://github.com/AKI-BAS",
+            "url": "https://github.com/AKI-BAS/CrashDetector.git",
+            "website": "https://github.com/AKI-BAS/CrashDetector",
+            "image": "",
+            "dependencies": []
+        }
+    ]
+}
