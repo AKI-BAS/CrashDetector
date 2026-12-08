@@ -1,0 +1,7 @@
+title: Live Warnings
+tooltip: >-
+  Turns live warnings on or off (blue bell means on). When on, CrashDetector shows a quiet Windows
+  notification when you open a view that crashed Revit before, when memory
+  runs low, when a workshared model has not been synced for an hour, and when
+  you open a model with a bad record. On by default.
+author: Aki

@@ -1,62 +1,119 @@
 # -*- coding: utf-8 -*-
 """Crash Report: recent sessions, how they ended, and a verdict per crash.
 
-Thin Revit/pyRevit wrapper around crashdetector.report (pure, tested in CPython).
+Shows the CrashDetector window (crashdetector.ui). If that window cannot
+load, it falls back to the plain pyRevit list and output window.
 Shift+Click: all installed Revit versions.
 """
 import os
+import subprocess
 import traceback
 
 from pyrevit import forms, script
 
-from crashdetector import classify, eventlog, report
+from crashdetector import classify, cloudcache, eventlog, report, resetflow, view, watch
 from crashdetector.log import app_dir, log
 
 LIMIT = 25
 
 app = __revit__.Application                      # noqa: F821 (pyRevit global)
 shift = __shiftclick__                           # noqa: F821 (pyRevit global)
+LOCALAPPDATA = os.environ.get("LOCALAPPDATA", "")
 
 
-def main():
+def open_cloud_guids():
+    guids = set()
+    for doc in app.Documents:
+        try:
+            if doc.IsModelInCloud:
+                guids.add(str(doc.GetCloudModelPath().GetModelGUID()).lower())
+        except Exception:   # noqa: BLE001 - older API or odd document
+            pass
+    return guids
+
+
+def load():
     version = str(app.VersionNumber)
-    localappdata = os.environ.get("LOCALAPPDATA", "")
-    dirs = report.journal_dirs(localappdata, None if shift else [version])
+    dirs = report.journal_dirs(LOCALAPPDATA, None if shift else [version])
     if not dirs:
-        forms.alert("No Revit journal folder found under %LOCALAPPDATA%\\Autodesk\\Revit.")
-        return
+        return None, None
     paths = []
     for _, folder in dirs:
         paths.extend(report.list_journals(folder, LIMIT))
-    current = app.RecordingJournalFilename
-
     with forms.ProgressBar(title="Reading journals ({value} of {max_value})") as pb:
         sessions = report.load_sessions(
             paths, cache_path=os.path.join(app_dir(), "cache", "sessions.json"),
-            current=current, on_progress=lambda i, n: pb.update_progress(i + 1, n))
+            current=app.RecordingJournalFilename,
+            on_progress=lambda i, n: pb.update_progress(i + 1, n))
     rows = report.build_rows(sessions)
+    watch.save_index(app_dir(), rows, cloudcache.known_cloud_models(sessions))
+    return sessions, rows
+
+
+def enrich(sessions):
+    """Add the Windows Event Log (faulting module) once a crash is picked."""
+    def run(row):
+        s, verdict = row["session"], row["verdict"]
+        if verdict is None or not verdict.get("crash_time"):
+            return row
+        events = eventlog.read_events(verdict["crash_time"])
+        return dict(row, verdict=classify.classify(s, eventlog=events, history=sessions))
+    return run
+
+
+def on_action(sessions):
+    def run(act, row, window):
+        path = row["session"].get("journal_path") or ""
+        if act["id"] == "journal" and os.path.exists(path):
+            os.startfile(path)
+        elif act["id"] == "folder" and path:
+            subprocess.Popen(["explorer", "/select,", path])
+        elif act["id"] == "reset":
+            from crashdetector import ui
+            flow = resetflow.Flow(sessions, LOCALAPPDATA, str(app.VersionNumber),
+                                  os.path.join(app_dir(), "cache-backup"), open_cloud_guids, log)
+            ui.ResetWindow(flow, preselect_guid=act.get("target_guid")).show_dialog()
+    return run
+
+
+def show_window(sessions, rows):
+    from crashdetector import ui
+    foot = ("All installed Revit versions." if shift else
+            "Revit %s only. Shift+Click the button for every version." % app.VersionNumber)
+    ui.ReportWindow(rows, enrich=enrich(sessions), on_action=on_action(sessions),
+                    foot=foot).show_dialog()
+
+
+def show_plain(sessions, rows):
+    """Fallback: the pyRevit list and output window."""
     by_label = dict((r["label"], r) for r in rows)
     picked = forms.SelectFromList.show(
         [r["label"] for r in rows], title="Crash Report: recent sessions",
         button_name="Show", multiselect=True, width=900)
     if not picked:
         return
-
     out = script.get_output()
     out.set_title("Crash Report")
     for label in picked:
-        row = by_label[label]
-        s, verdict = row["session"], row["verdict"]
-        if verdict is not None:
-            # Add the Windows Event Log (faulting module) for the chosen crash.
-            events = eventlog.read_events(verdict["crash_time"]) if verdict.get("crash_time") else []
-            verdict = classify.classify(s, eventlog=events, history=sessions)
-        out.print_md(report.format_report(s, verdict))
+        row = enrich(sessions)(by_label[label])
+        out.print_md(report.format_report(row["session"], row["verdict"]))
         out.print_md("---")
+
+
+def main():
+    sessions, rows = load()
+    if sessions is None:
+        forms.alert("No Revit journal folder found under %LOCALAPPDATA%\\Autodesk\\Revit.")
+        return
+    try:
+        show_window(sessions, rows)
+    except Exception:   # noqa: BLE001 - never leave the user with nothing
+        log("Crash Report window failed, using the plain list:\n" + traceback.format_exc())
+        show_plain(sessions, rows)
 
 
 try:
     main()
-except Exception:   # never let the button take Revit down; show and log it
+except:   # noqa: E722 - .NET errors too; never let the button take Revit down; show and log it
     log("Crash Report failed:\n" + traceback.format_exc())
     forms.alert("Crash Report hit an error. Details are in %LOCALAPPDATA%\\CrashDetector\\log.txt.")

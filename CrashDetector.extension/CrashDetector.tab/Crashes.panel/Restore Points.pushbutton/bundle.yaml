@@ -1,0 +1,7 @@
+title: Restore Points
+tooltip: >-
+  Go back to a copy of your model from earlier today. CrashDetector keeps a copy
+  after you save or sync (at most every 15 minutes, last 3 per model, in
+  %LOCALAPPDATA%\CrashDetector\snapshots). Restoring always makes a NEW file;
+  your model is never overwritten.
+author: Aki

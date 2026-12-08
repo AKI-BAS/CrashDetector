@@ -10,9 +10,9 @@ CrashDetector can't stop Revit crashing. Crashes happen inside Autodesk's code.
 What it does is explain crashes, warn you before risky conditions, and make
 recovery fast.
 
-> Status: Phase 2 of 5. Built: the journal parser, crash verdicts and the
-> **Crash Report** and **Reset Local Copy** buttons. Not built yet: Restore, Restore Points,
-> Dashboard, Settings and save nudges (they are described below as planned).
+> Status: built: the journal parser, crash verdicts, Crash Report, Reset
+> Local Copy, Pre-flight Check, Live Warnings, Restore Points, Dashboard and
+> Settings. Not built yet: Open safely and save nudges.
 
 ## Install
 Put the folder in pyRevit's extensions folder, named with the `.extension`
@@ -23,16 +23,60 @@ suffix:
 ```
 (or clone it there from Git). Reload pyRevit. A **CrashDetector** tab appears.
 
+## Safety: CrashDetector must never break Revit
+- **It never changes a model.** No transactions, no save, sync, delete or
+  purge calls anywhere in the code. A test (`tests/test_safety.py`) fails if
+  one is ever added. Restoring and resetting only copy or move files, and
+  never over an existing model.
+- **Hooks can't raise.** Each hook file is one `try` with a bare `except`,
+  so even a missing module or a .NET error stays inside CrashDetector.
+  Checked by a test.
+- **Breaker.** Hooks run under a guard (`guard.py`). If one fails 3 times
+  or takes longer than half a second 3 times on the same day, it pauses
+  itself until the next day and says so once. Revit carries on.
+- **Off switch.** Create an empty file called `OFF` in
+  `%LOCALAPPDATA%\CrashDetector` (or set `"safe_mode": true` in
+  `settings.json`) and every hook stops. The buttons still work.
+- **Fast hooks.** No journal reading in hooks. Memory is measured at most
+  once a minute. Restore point copies run in their own low-priority process.
+- **Windows.** Every click in a CrashDetector window is wrapped: an error
+  is logged and shown, never passed up to Revit. If a window can't load, the
+  button falls back to plain pyRevit lists.
+- **No network**, and only IronPython 2.7 syntax, both checked by tests.
+- Everything that goes wrong is written to `%LOCALAPPDATA%\CrashDetector\log.txt`.
+
 ## Buttons
 - **Crash Report** (built): reads your last 25 journals and lists the
   sessions, newest first, with how each ended: clean, CRASH, unknown, or
   running (the session you're in). Crashes show their verdict in the list.
-  Pick one or more to see the verdict, the likely cause, what to do and the
-  journal lines it's based on, in pyRevit's output window. For a crash it
+  It opens the CrashDetector window: sessions on the left; on the right the
+  headline, a drawing of the model (a damaged link shows as a second,
+  dissolving copy), what happened, what to do, action buttons (Reset local
+  copy, open the journal, show its folder, copy the report) and the journal
+  lines it's based on. If the window can't load it falls back to pyRevit's
+  list and output window, and logs why. For a crash it
   also checks the Windows Event Log for a Revit crash within 2 minutes.
   Shift+Click: all Revit versions installed, not just the one running.
   Parsed journals are cached in `%LOCALAPPDATA%\CrashDetector\cache\`, so the
   second run is quick.
+- **Pre-flight Check** (built): run it after opening a model, before you
+  work. It checks free memory (and past low-memory crashes on this PC),
+  elements and views in this model that were named in past crashes
+  ("System exception ... for element N ... in dbview V", counted over all
+  journals, with Select and Open view buttons), links whose local copy
+  failed to load before (with Reset), add-ins running now that were involved
+  in crashes, this model's crash history and its warning count. Judging is in
+  `preflight.py` and `culprits.py` (pure, tested). It lowers the risk of a
+  crash; it cannot rule one out.
+- **Live Warnings** (built, on by default, the button turns them on or off):
+  quiet Windows notifications while you work, from hooks in `hooks/`. They
+  fire when you open a view that crashed Revit before (once a day per view),
+  when free memory drops below 2 GB or 10% (at most every 10 minutes), when a
+  workshared model has not been synced for 60 minutes (again every 30), and
+  when you open a model with a damaged link copy or items that crashed Revit
+  before. Hooks never read journals: Crash Report, Pre-flight Check and this
+  button save a small index (`cache\watch.json`) that the hooks look up.
+  Thresholds live in `%LOCALAPPDATA%\CrashDetector\settings.json`.
 - **Reset Local Copy** (built): for a cloud model (ACC / BIM 360) that
   says "Data in file X.rvt is corrupt and needs to be manually recovered"
   only on your computer while colleagues open it fine. That usually means
@@ -52,21 +96,21 @@ suffix:
   asked for was fine, but a linked model rebuilt from the local caches hit
   `ArchiveException 105 corruptData`. The verdict names that link and says
   to reset its local copy.
-- **Restore**: pick a crash (or a model). CrashDetector finds the newest
-  restore point from before the crash and copies it next to the original as
-  `<Model>_RESTORED_<yyyymmdd-HHMM>.rvt`. The original is never overwritten.
-  Workshared models open detached, worksets kept, so you decide how to put
-  them back.
-- **Restore Points**: every snapshot of the open model (or all models), with
-  time, size and the session it came from. Open, restore or delete.
-- **Pre-flight check** (planned, after Restore points): looks at the open
-  model and your machine right now and lists what raises the crash risk:
-  free RAM, links loaded, warning count, time since the last save, how often
-  this model has crashed, add-ins seen in past crashes. It flags risk; it
-  can't promise Revit won't crash.
-- **Dashboard**: opens the dashboard in your browser.
-- **Settings**: snapshot folder, how many to keep, max disk space, minimum
-  time between snapshots, save nudges on/off.
+- **Restore Points** (built): every restore point, the open model first,
+  then Revit's own backups of that model (`Model.0001.rvt`), then other
+  models. Each shows when it was taken, after a save or a sync, and its size.
+  The newest copy before each crash is marked "Last copy before the crash".
+  "Restore as a new file" copies it to `<Model>_RESTORED_<yyyymmdd-HHMM>.rvt`
+  next to the original (cloud models: `Documents\CrashDetector Restored`).
+  The original is never overwritten. "Open restored copy" opens it detached,
+  worksets kept, so it can never write to the central model.
+- **Dashboard** (built): writes `%LOCALAPPDATA%\CrashDetector\dashboard.html`
+  and opens it in your browser. Shift+Click: all Revit versions.
+- **Settings** (built): restore point limits (copies per model, total space,
+  share of free disk, age, minutes between copies), live warning thresholds,
+  and "Pause all background features". Values are checked against sensible
+  limits before saving. If the window can't load, settings.json opens in
+  Notepad.
 
 ## Crash verdicts
 Every crash gets one category, a confidence (high, medium, low) and the
@@ -111,31 +155,47 @@ What it says about your real crashes (the test fixtures):
 
 ## Restore points
 Revit only keeps backups when you save, and only a few. CrashDetector adds its
-own:
+own (built, `snapshots.py` is pure and tested, `snaphook.py` runs in Revit):
 
-- After every **save** and **sync with central**, the file on disk is copied
-  to the snapshot folder with a timestamp and the session id.
-- Default folder: `%LOCALAPPDATA%\CrashDetector\snapshots\<model>\`.
-- Kept: last 10 per model, max 20 GB in total (settings). Oldest go first.
-- At least 15 minutes between snapshots of the same model (setting), so
-  big models don't get copied on every save.
-- Copies run in the background so Revit doesn't stall.
-- Revit's own backups (`Model.0001.rvt`, `<Model>_backup\`) are listed too,
-  so they can be restored the same way.
+- After every **save** and **sync with central** (hooks `doc-saved.py`,
+  `doc-synced.py`), the model file on disk is copied to
+  `%LOCALAPPDATA%\CrashDetector\snapshots\<Model>_<id>\` as
+  `<Model>_<yyyymmdd-HHMMSS>_<journal.NNNN>_<save|sync>.rvt`.
+  For a cloud model the file copied is your local copy in the Collaboration
+  Cache.
+- The copy runs in its own hidden Windows process (`copy` to `.partial`, then
+  rename), so Revit never waits for it. A copy that never finished is cleaned
+  up after a day.
+- Kept: last 3 per model, max 5 GB in total and never more than 10% of the
+  free disk space. Copies older than 7 days go, but the newest copy of each
+  model always stays. Oldest go first. Cleanup only
+  ever deletes snapshot files inside the snapshot folder.
+- At least 15 minutes between restore points of the same model, so big
+  models don't get copied on every save.
+- Skipped (and logged) when the disk has less than twice the model size plus
+  1 GB free.
+- Settings in `%LOCALAPPDATA%\CrashDetector\settings.json`, section
+  `restore_points`: `enabled`, `keep_per_model`, `max_total_gb`,
+  `max_disk_pct`, `max_age_days`,
+  `min_minutes`, `folder`. This switch is separate from Live Warnings.
 
 **Save nudges** (optional): a small warning when the risk is high, e.g. RAM
 above 85%, more than 45 minutes since the last save, or a model that has
 crashed before.
 
 ## Dashboard
-A local page (`%LOCALAPPDATA%\CrashDetector\dashboard\index.html`), no server
-needed. It shows:
-- Timeline per model: sessions, saves, syncs, crashes, restore points.
-- Crash list with verdicts, filters by model, category, Revit version and
-  add-in.
-- Totals: crashes per week, most common causes, add-ins involved most often.
-- Each crash: summary, evidence lines, the fix, and the restore point that
-  would be used.
+One local page, made fresh each time you click the button. Fonts and
+pictures are inside the file, nothing loads from the internet and no server
+is needed. It shows (`dashboard.py`, pure and tested):
+- Sessions, crashes, models that would not open, the share that ended
+  without trouble, and restore points with the space they use.
+- Sessions per day for the last 30 days, failures in blue (hover a bar for
+  numbers, or show it as a table).
+- What went wrong: crashes and failed opens by cause.
+- Models, most trouble first, with their newest restore point.
+- Recent trouble: headline, the fix, and the journal line it is based on.
+- Elements, views, links and add-ins named in failures.
+- Light and dark, following Windows.
 
 ## What's in a journal
 Journals are in
@@ -165,8 +225,12 @@ Everything so far was only run in CPython 3.13, against real journals and a
 stand-in for pyRevit. Check on the first run inside pyRevit (IronPython 2.7):
 - The `crashdetector` modules import and run under IronPython 2.7. They are
   written for 2.7 (no f-strings, `io.open`), but nobody has run them there yet.
-- **Crash Report** button: the list window (`forms.SelectFromList`), the
-  progress bar and the output window. The test uses fakes for these.
+- The WPF windows in `lib/crashdetector/ui/` (Crash Report and Reset Local
+  Copy). Their wording comes from `view.py`, which is tested; the layout
+  code has never run. If a window fails, the button falls back to the plain
+  pyRevit list and logs the error to `%LOCALAPPDATA%\CrashDetector\log.txt`.
+- Bundled fonts in `ui/fonts/` (Inter, Inter Tight, Geist Mono, SIL Open
+  Font License, renamed "CD ..." so they never clash with installed fonts).
 - Event Log lookup (`eventlog.read_events`). It uses .NET's
   `EventLogReader` and has never run against a real Event Log. If it fails
   it returns nothing and the verdict comes from the journal alone.
@@ -177,6 +241,9 @@ stand-in for pyRevit. Check on the first run inside pyRevit (IronPython 2.7):
 - Reading UTF-16 journals. That's only tested with journals converted to
   UTF-16, not with one Revit wrote.
 - Worker journals (`journal.NNNN.worker1.log`) aren't read yet.
+- **Restore points**: the background copy (`cmd.exe` started with
+  `System.Diagnostics.Process`) while Revit has the model open, and opening a
+  restored copy detached with `OpenAndActivateDocument`.
 - **Reset Local Copy**: the cache layout comes from real journals and one
   screenshot (Revit 2025). Checking which cloud models are open uses
   `doc.GetCloudModelPath().GetModelGUID()`.

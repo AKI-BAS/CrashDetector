@@ -1,0 +1,7 @@
+title: Pre-flight Check
+tooltip: >-
+  Before you work: checks the open model and this PC for what made Revit
+  fail before. Memory, items and views named in past crashes, links whose
+  local copy failed to load, add-ins involved in crashes, and model warnings.
+  It lowers the risk of a crash; it cannot rule one out.
+author: Aki

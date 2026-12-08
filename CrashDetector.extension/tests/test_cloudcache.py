@@ -299,7 +299,7 @@ def test_button_lists_named_and_unknown_models(monkeypatch, tmp_path):
     root, proj, alerts, shown = run_button(monkeypatch, tmp_path, False, lambda items: None)
     labels = shown[0]
     assert any(l.startswith("Model_04.rvt  |  CloudProject1") for l in labels)
-    assert any(l.startswith("Name unknown (id bbbbbbbb)") for l in labels)
+    assert any(l.startswith("Model bbbbbbbb  |  Name not in your journals") for l in labels)
     assert alerts == []
 
 

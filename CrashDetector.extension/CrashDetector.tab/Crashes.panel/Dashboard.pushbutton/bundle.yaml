@@ -1,0 +1,7 @@
+title: Dashboard
+tooltip: >-
+  One page about how Revit has been doing on this PC: sessions per day,
+  crashes and failed opens by cause, models with the most trouble, items
+  named in failures, and restore points. Opens in your browser from a local
+  file; nothing leaves this computer. Shift+Click: all Revit versions.
+author: Aki

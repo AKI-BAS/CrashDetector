@@ -1,0 +1,6 @@
+title: Settings
+tooltip: >-
+  Restore point limits (copies per model, total space, share of free disk,
+  age), live warning thresholds, and a switch that pauses every background
+  feature. Saved in %LOCALAPPDATA%\CrashDetector\settings.json.
+author: Aki
