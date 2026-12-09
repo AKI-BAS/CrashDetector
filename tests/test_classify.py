@@ -19,6 +19,7 @@ CASES = {
     "view_link": fx("crash_view_link_2025", "journal.0264.txt"),
     "worksets": fx("crash_enable_worksharing_2026", "journal.0007.txt"),
     "startup": fx("crash_startup_pyrevit_2026", "journal.0009.txt"),
+    "no_start": fx("crash_startup_no_addins_2025", "journal.0318.txt"),
     "ram1": fx("crash_low_ram_network_2025_abbrev", "journal.0022.txt"),
     "ram2": fx("crash_low_ram_network2_2025_abbrev", "journal.0067.txt"),
     "clean1": fx("clean_no_model_2025", "journal.0160.txt"),
@@ -114,10 +115,22 @@ def test_eventlog_addin_module(sessions):
     assert (v["category"], v["addin"], v["confidence"]) == ("addin", "DiRoots.One", "high")
 
 
+def test_journal_ending_during_startup_is_a_startup_failure(sessions):
+    # every add-in started, nothing mid-start: Revit never finished starting
+    s = copy.deepcopy(sessions["startup"])
+    for a in s["addins"]:
+        a["started"] = True
+    assert s["started"] is False
+    v = classify.classify(s)
+    assert (v["category"], v["confidence"]) == ("startup", "medium")
+    assert any(e["text"].startswith("Journal ends") for e in v["evidence"])
+
+
 def test_unknown_exit_without_signals_stays_unknown(sessions):
     s = copy.deepcopy(sessions["startup"])
     for a in s["addins"]:
         a["started"] = True
+    s["started"] = True
     v = classify.classify(s)
     assert (v["category"], v["confidence"]) == ("unknown", "low")
     assert v["evidence"][0]["text"].startswith("Journal ends")
@@ -175,3 +188,20 @@ def test_rules_can_be_edited(tmp_path, sessions):
     p.write_text(json.dumps(rules))
     v = classify.classify(sessions["view_link"], rules=classify.load_rules(str(p)))
     assert (v["category"], v["confidence"]) == ("model_health", "high")
+
+
+def test_revit_failing_before_any_addin_is_a_startup_failure(sessions):
+    # journal.0318: Revit 2025.5, 0xc0000005 about a second after the link servers registered
+    s = sessions["no_start"]
+    assert s["started"] is False and s["addins"] == []
+    later = {"exit": "clean", "revit_version": "2026", "start": "2026-12-09T11:20:00"}
+    v = classify.classify(s, history=[s, later])
+    assert (v["category"], v["confidence"]) == ("startup", "high")
+    assert "before any add-in had loaded" in v["cause"]
+    assert "Revit 2026 started fine" in v["cause"]
+    assert "Startup Doctor" in v["fix"]
+    assert any("0xc0000005" in e["text"] for e in v["evidence"])
+    assert any("RegisterExternalServer" in e["text"] for e in v["evidence"])
+    from crashdetector import view
+    assert view.actions(s, v)[0]["id"] == "startup_doctor"
+    assert view.CATEGORY_LINE["startup"] == "Revit failed to start."

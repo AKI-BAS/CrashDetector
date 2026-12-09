@@ -941,8 +941,8 @@ class PreflightWindow(Base):
         c2.Width = GridLength.Auto
         bar.ColumnDefinitions.Add(c2)
         info = StackPanel()
-        info.Children.Add(self.text("Pre-flight check" + ((", checked " + checked_at) if checked_at else ""),
-                                    12.5, PENCIL))
+        info.Children.Add(self.text(result.get("label", "Pre-flight check") +
+                                    ((", checked " + checked_at) if checked_at else ""), 12.5, PENCIL))
         self.status = self.text("", 12.5, BLUE, margin=(0, 4, 0, 0))
         info.Children.Add(self.status)
         bar.Children.Add(info)
@@ -975,21 +975,23 @@ class PreflightWindow(Base):
         top.Children.Add(left)
         art = {"kind": "broken" if result["status"] == "risk" else "ok",
                "host": result.get("model") or "Open model",
-               "host_note": {"risk": "At risk", "warn": "Mostly fine"}.get(result["status"], "Ready")}
+               "host_note": result.get("host_note") or
+               {"risk": "At risk", "warn": "Mostly fine"}.get(result["status"], "Ready")}
         drawing = self._drawing(art)
         Grid.SetColumn(drawing, 1)
         top.Children.Add(drawing)
         body.Children.Add(top)
         for c in result["checks"]:
             body.Children.Add(self._card(c))
-        body.Children.Add(self.text(
+        body.Children.Add(self.text(result.get("footer") or (
             "This lowers the risk of a crash. It cannot rule one out. Every finding comes from "
             "your own Revit journals, this PC and the open model; nothing is sent anywhere. "
-            "This window stays open while you work; close it when you are done.",
+            "This window stays open while you work; close it when you are done."),
             12, PENCIL, margin=(0, 16, 0, 0)))
 
     def _card(self, c):
         word, kind = STATUS_WORDS.get(c["status"], ("", "ok"))
+        word = c.get("pill") or word
         box = Border()
         box.Background = brush("#FFFFFF")
         box.BorderBrush = brush(BLUE if c["status"] == "risk" else LINE)
@@ -1163,3 +1165,14 @@ class OpenSafelyWindow(Base):
             return
         self.result = (c, dict(self.opts.setdefault(c["key"], self.so.default_options(c))))
         self.Close()
+
+
+class SpeedWindow(PreflightWindow):
+    """Speed Check: same layout as Pre-flight, its own title. Opened as a
+    dialog; on_action(act, window) may close it (self.after) for steps that
+    need Revit, like opening a view."""
+
+    def __init__(self, result, on_action=None, on_rerun=None, checked_at=""):
+        PreflightWindow.__init__(self, result, on_action, on_rerun, checked_at)
+        self.Title = "CrashDetector: Speed Check"
+        self.after = None

@@ -7,7 +7,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def rows():
-    paths = sorted(glob.glob(os.path.join(HERE, "fixtures", "journals", "*", "*.txt")))
+    paths = sorted(p for p in glob.glob(os.path.join(HERE, "fixtures", "journals", "*", "*.txt"))
+                   if "no_addins" not in p)     # newer than the "now" these counts use
     return report.build_rows(report.load_sessions(paths))
 
 

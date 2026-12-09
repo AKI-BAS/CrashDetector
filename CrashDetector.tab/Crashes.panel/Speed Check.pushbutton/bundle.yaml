@@ -1,0 +1,7 @@
+title: Speed Check
+tooltip: >-
+  What makes Revit slow on this PC, from the timings Revit writes into your
+  journals: start-up and the add-ins inside it, opening, syncing and saving each
+  model, and the slowest views. Suggests what to try, switches add-ins off and on
+  again, and moves old cloud model copies aside. Never changes a model.
+author: Aki

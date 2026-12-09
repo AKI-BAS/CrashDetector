@@ -3,7 +3,8 @@
 
 Shows the CrashDetector window (crashdetector.ui). If that window cannot
 load, it falls back to the plain pyRevit list and output window.
-Shift+Click: all installed Revit versions.
+Every installed Revit version, so a version that won't start shows up
+here too. Shift+Click: this Revit version only.
 """
 import os
 import subprocess
@@ -33,9 +34,9 @@ def open_cloud_guids():
 
 def load():
     version = str(app.VersionNumber)
-    if not report.journal_dirs(LOCALAPPDATA, None if shift else [version]):
+    if not report.journal_dirs(LOCALAPPDATA, [version] if shift else None):
         return None, None
-    paths = report.recent_journals(LOCALAPPDATA, None if shift else [version], "report")
+    paths = report.recent_journals(LOCALAPPDATA, [version] if shift else None, "report")
     with forms.ProgressBar(title="Reading journals ({value} of {max_value})") as pb:
         sessions = report.load_sessions(
             paths, cache_path=os.path.join(app_dir(), "cache", "sessions.json"),
@@ -69,6 +70,9 @@ def on_action(sessions):
             flow = resetflow.Flow(sessions, LOCALAPPDATA, str(app.VersionNumber),
                                   os.path.join(app_dir(), "cache-backup"), open_cloud_guids, log)
             ui.ResetWindow(flow, preselect_guid=act.get("target_guid")).show_dialog()
+        elif act["id"] == "startup_doctor":
+            from crashdetector import doctor
+            doctor.launch(row["session"].get("revit_version"))
         elif act["id"] == "open_safely":
             # Opening a model from inside this window is not safe: close it first,
             # the Open Safely window comes up right after.
@@ -79,8 +83,8 @@ def on_action(sessions):
 
 def show_window(sessions, rows):
     from crashdetector import ui
-    foot = ("All installed Revit versions." if shift else
-            "Revit %s only. Shift+Click the button for every version." % app.VersionNumber)
+    foot = ("Revit %s only." % app.VersionNumber if shift else
+            "All installed Revit versions. Shift+Click the button for Revit %s only." % app.VersionNumber)
     ui.ReportWindow(rows, enrich=enrich(sessions), on_action=on_action(sessions),
                     foot=foot).show_dialog()
 

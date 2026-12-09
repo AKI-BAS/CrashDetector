@@ -160,9 +160,9 @@ def run_button(monkeypatch, tmp_path, shift, pick):
     return out, alerts, sel
 
 
-def test_button_lists_this_version_and_shows_a_crash(monkeypatch, tmp_path):
+def test_button_shift_click_lists_this_version_and_shows_a_crash(monkeypatch, tmp_path):
     pick = lambda items: [i for i in items if "journal.0007" in i]
-    out, alerts, sel = run_button(monkeypatch, tmp_path, False, pick)
+    out, alerts, sel = run_button(monkeypatch, tmp_path, True, pick)
     assert alerts == []
     assert all("Revit 2026" in i for i in sel.shown[0])
     assert "Sync / network, low confidence" in out.md[0]
@@ -170,8 +170,8 @@ def test_button_lists_this_version_and_shows_a_crash(monkeypatch, tmp_path):
     assert os.path.exists(os.path.join(os.environ["LOCALAPPDATA"], "CrashDetector", "cache", "sessions.json"))
 
 
-def test_button_shift_click_lists_all_versions(monkeypatch, tmp_path):
-    out, alerts, sel = run_button(monkeypatch, tmp_path, True, lambda items: None)
+def test_button_lists_all_versions(monkeypatch, tmp_path):
+    out, alerts, sel = run_button(monkeypatch, tmp_path, False, lambda items: None)
     assert any("Revit 2025" in i for i in sel.shown[0])
     assert any("Revit 2026" in i for i in sel.shown[0])
     assert out.md == []
@@ -234,3 +234,20 @@ def test_recent_journals_limit_and_age(tmp_path):
     assert len(got) == 15
     old = R.recent_journals(str(tmp_path), ["2025"], "dashboard", now=now + 200 * 86400)
     assert old == []
+
+
+def test_recent_journals_keeps_every_version(tmp_path):
+    import time
+    from crashdetector import report as R
+    now = time.time()
+    for ver, n, age in (("2026", 30, 0), ("2025", 2, 5)):
+        folder = tmp_path / "Autodesk" / "Revit" / ("Autodesk Revit " + ver) / "Journals"
+        folder.mkdir(parents=True)
+        for i in range(n):
+            p = folder / ("journal.%04d.txt" % i)
+            p.write_text("x")
+            t = now - (age + i) * 86400 / 10.0
+            os.utime(str(p), (t, t))
+    got = R.recent_journals(str(tmp_path), None, "report", now=now)
+    assert len(got) == 15
+    assert sum("2025" in p for p in got) == 2      # the version used less still shows

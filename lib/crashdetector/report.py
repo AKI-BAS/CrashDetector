@@ -16,7 +16,7 @@ import re
 from crashdetector import classify, journal
 
 RE_MAIN_JOURNAL = re.compile(r"^journal\.\d{4}\.txt$", re.I)
-CACHE_VERSION = 2
+CACHE_VERSION = 3   # 3: sessions carry "started"
 
 EXIT_LABEL = {"clean": "clean", "crash": "CRASH", "killed": "killed",
               "unknown": "unknown", "running": "running"}
@@ -69,7 +69,10 @@ def list_journals(folder, limit=None, since=None):
 # How many journals each button reads at most, and how far back (days).
 # Kept small on purpose: the buttons run inside Revit and must feel quick.
 SCOPE = {"preflight": (20, 30), "report": (15, 30), "dashboard": (60, 90),
-         "watch": (20, 30), "restore": (20, 30), "reset": (20, 60)}
+         "watch": (20, 30), "restore": (20, 30), "reset": (20, 60), "speed": (40, 60)}
+
+
+PER_VERSION = 3   # newest journals of each Revit version that are always read
 
 
 def recent_journals(localappdata, versions, kind, now=None):
@@ -78,14 +81,21 @@ def recent_journals(localappdata, versions, kind, now=None):
     limit, days = SCOPE[kind]
     since = (now or time.time()) - days * 86400
     found = []
+    keep = []
     for _, folder in journal_dirs(localappdata, versions):
+        mine = []
         for p in list_journals(folder, limit, since):
             try:
-                found.append((os.path.getmtime(p), p))
+                mine.append((os.path.getmtime(p), p))
             except OSError:
                 pass
+        mine.sort(reverse=True)
+        keep.extend(mine[:PER_VERSION])     # every version shows, even one used less
+        found.extend(mine[PER_VERSION:])
     found.sort(reverse=True)
-    return [p for _, p in found[:limit]]
+    picked = keep + found[:max(0, limit - len(keep))]
+    picked.sort(reverse=True)
+    return [p for _, p in picked]
 
 
 # ------------------------------------------------------------- parsing

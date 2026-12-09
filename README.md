@@ -11,8 +11,8 @@ What it does is explain crashes, warn you before risky conditions, and make
 recovery fast.
 
 > Status: built: the journal parser, crash verdicts, Crash Report, Open
-> Safely, Reset Local Copy, Pre-flight Check, Live Warnings, Restore Points,
-> Dashboard and Settings. Next: Speed Check. Not built yet: save nudges.
+> Safely, Speed Check, Startup Doctor, Reset Local Copy, Pre-flight Check, Live Warnings,
+> Restore Points, Dashboard and Settings. Not built yet: save nudges.
 
 ## Install
 In pyRevit, open Extensions and install CrashDetector, or run:
@@ -71,7 +71,9 @@ Then reload pyRevit.
   lines it's based on. If the window can't load it falls back to pyRevit's
   list and output window, and logs why. For a crash it
   also checks the Windows Event Log for a Revit crash within 2 minutes.
-  Shift+Click: all Revit versions installed, not just the one running.
+  It reads every installed Revit version (at least the newest 3 journals of
+  each), so a version that won't start shows up from inside another one.
+  Shift+Click: only the version that is running.
   Parsed journals are cached in `%LOCALAPPDATA%\CrashDetector\cache\`, so the
   second run is quick.
 - **Pre-flight Check** (built): run it after opening a model, before you
@@ -110,6 +112,50 @@ Then reload pyRevit.
   `safeopen.py` (pure, tested), the Revit side in `safeflow.py`. Revit Server
   models are not supported yet. Your model is never changed: a test checks
   that links are only switched off in the copy.
+- **Speed Check** (built): what makes Revit slow on this PC, from the
+  timings Revit writes into its own journals (newest 40 from the last 60
+  days, cached in `cache\speed.json`). It shows Revit start-up and the
+  add-ins that were starting during the longest wait (Revit logs "Starting
+  External Application" after an add-in's start-up ran, so a long stretch
+  without a time stamp points at the add-ins inside it; the journal can't
+  split it between them), how long each model takes to open (with links and
+  the first view), sync (time in the Synchronize dialog is left out; a sync
+  cancelled in its dialog is dropped) and save (Save As dialog left out), the
+  slowest views to open the first time, and the warning count of the open
+  model. Each slow item says what to try. Add-ins that are not Autodesk's or
+  pyRevit's can be switched off: their `.addin` file (or `.bundle` folder) is
+  MOVED to `%LOCALAPPDATA%\CrashDetector\disabled-addins` and listed with a
+  "Switch back on" button; it takes effect next time Revit starts. Add-ins
+  installed for all users need administrator rights. Cloud model copies in
+  the Collaboration Cache not used for 60 days can be moved aside into the
+  same backup Reset Local Copy uses, and "Empty old backups" deletes
+  CrashDetector backups older than 14 days (the only delete, after a
+  confirm, and only folders with CrashDetector's manifest). Reading and
+  judging: `speed.py`; add-ins: `addins.py`; caches: `tidy.py` (all pure,
+  tested).
+- **Startup Doctor** (built): for a Revit version that won't start. When a
+  journal stops before Revit finished starting (no model, no command, no
+  `doStartupWarnings`), the verdict is "Revit failed to start": it says
+  whether any add-in had started yet, names the versions that started fine
+  after it, and offers "Run Startup Doctor". The doctor is a plain window
+  with buttons, no typing: `tools\StartupDoctor.vbs` (double-click it, use
+  the ribbon button, or the desktop shortcut the window offers to make). It
+  runs outside Revit, so it also works when no Revit starts at all. You pick
+  the version that won't start; it says how that version's last start
+  ended, what the Windows Event Log blames and whether you are on Remote
+  Desktop. Then it tries, one at a time: fresh settings (Revit.ini and UI
+  layout), graphics card off, a fresh web cache, the version's add-ins off,
+  and shared add-ins (ApplicationPlugins) off. Before each try it renames or
+  copies what it changes and writes it to
+  `%LOCALAPPDATA%\CrashDetector\startup-doctor\undo.json`, starts Revit for
+  you and watches the journal: a crash or close before the Home screen puts
+  the step back and moves on; "It opened" offers to keep it (add-in steps
+  are put back so you can find the add-in). If nothing helps it puts
+  everything back and walks you to Repair. Nothing is deleted, and it never
+  touches models, journals or the Collaboration Cache. Changes left by a
+  window closed mid-way are offered back the next time it opens
+  (`StartupDoctor.ps1 -Undo` does it from a command line). Not run on
+  Windows yet.
 - **Reset Local Copy** (built): for a cloud model (ACC / BIM 360) that
   says "Data in file X.rvt is corrupt and needs to be manually recovered"
   only on your computer while colleagues open it fine. That usually means
@@ -281,6 +327,12 @@ stand-in for pyRevit. Check on the first run inside pyRevit (IronPython 2.7):
   copy, `OpenAndActivateDocument` with closed worksets and detach, and the
   cloud path from `ConvertCloudGUIDsToCloudPath` (it tries the journal's
   region first, then the others).
+- **Startup Doctor**: the PowerShell script has never run (there was no
+  PowerShell to test it with). Run it once on a working version and answer
+  "skip" to each step to see the diagnosis part first.
+- **Speed Check**: the timing lines are confirmed on Revit 2025 journals
+  only. Switching add-ins off (moving files under `%APPDATA%` and
+  `%PROGRAMDATA%`) and `doc.GetWarnings()` on a big model.
 - **Reset Local Copy**: the cache layout comes from real journals and one
   screenshot (Revit 2025). Checking which cloud models are open uses
   `doc.GetCloudModelPath().GetModelGUID()`.

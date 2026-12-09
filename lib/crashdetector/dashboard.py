@@ -124,6 +124,7 @@ CAUSE_WORDS = {
     "memory": "Out of memory", "graphics": "Drawing a view", "addin": "An add-in",
     "corruption": "Damaged model data", "damaged_link": "Damaged link copy",
     "sync": "Sync or network", "model_health": "Model health", "unknown": "No clear cause",
+    "startup": "Revit did not start", "random": "No clear cause",
 }
 
 

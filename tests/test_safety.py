@@ -102,7 +102,8 @@ ALLOWED_REMOVE = {"lib/crashdetector/log.py",        # its own log file
                   "lib/crashdetector/report.py",     # its own cache file
                   "lib/crashdetector/watch.py",      # its own state files
                   "lib/crashdetector/snapshots.py",  # snapshots inside its own folder
-                  "lib/crashdetector/safeflow.py"}   # old safe copies inside its own folder
+                  "lib/crashdetector/safeflow.py",   # old safe copies inside its own folder
+                  "lib/crashdetector/tidy.py"}       # its own cache backups, after a confirm
 
 
 def test_files_only_removed_where_allowed():
@@ -122,3 +123,14 @@ def test_links_only_switched_off_in_a_copy():
     assert "copy_with_progress(c[\"path\"], dest)" in body
     assert "unload_links(dest)" in body
     assert "unload_links(c[" not in body
+
+
+def test_startup_doctor_only_renames_and_copies():
+    """The Startup Doctor script never deletes and keeps a record of every change."""
+    with io.open(os.path.join(ROOT, "tools", "StartupDoctor.ps1"), encoding="ascii") as f:
+        ps = f.read()
+    code = "\n".join(l for l in ps.splitlines() if not l.strip().startswith("#"))
+    assert not re.search(r"\b(Remove-Item|rmdir|del |rd |Clear-Content|Format-)", code, re.I)
+    assert "Invoke-WebRequest" not in code and "Net.WebClient" not in code
+    assert "CollaborationCache" not in code and ".rvt" not in code    # never near models
+    assert "Add-Record" in ps and "Undo-Step" in ps

@@ -19,6 +19,7 @@ RE_PREFIX = re.compile(r"^\s*[A-Z]?\s*\d{2}-\w{3}-\d{4} \d\d:\d\d:\d\d\.\d+;\s*(
 # Grey second half of the headline, per crash category.
 CATEGORY_LINE = {
     "addin": "An add-in failed.",
+    "startup": "Revit failed to start.",
     "graphics": "Revit failed while drawing a view.",
     "memory": "The computer ran out of memory.",
     "corruption": "Model data looks damaged.",
@@ -95,7 +96,9 @@ def card(row):
     text, kind = status(s)
     when = s.get("end") or s.get("start")
     return {
-        "title": model_name(s) or "No model was open",
+        "title": ("Revit %s did not start" % (s.get("revit_version") or "")
+                  if (row.get("verdict") or {}).get("category") == "startup"
+                  else model_name(s) or "No model was open"),
         "when": short_date(when),
         "status": text,
         "kind": kind,
@@ -116,6 +119,8 @@ def headline(session, verdict):
             return "%s would not open." % who, "The link is damaged, not your model."
         return "%s would not open." % who, "Revit says some of its data is damaged."
     grey = CATEGORY_LINE.get((verdict or {}).get("category"), "No clear cause in the journal.")
+    if (verdict or {}).get("category") == "startup":
+        return "Revit %s would not start." % (session.get("revit_version") or ""), "It is not your model."
     if exit_ == "crash":
         return ("%s crashed." % name if name else "Revit crashed."), grey
     if exit_ == "killed":
@@ -142,6 +147,9 @@ def art(session, verdict):
     if fail:
         return {"kind": "broken", "host": fail.get("requested") or name,
                 "host_note": "Damaged copy on this PC"}
+    if (verdict or {}).get("category") == "startup":
+        return {"kind": "broken", "host": "Revit %s" % (session.get("revit_version") or ""),
+                "host_note": "Stopped while starting"}
     if session.get("exit") in ("crash", "killed", "unknown"):
         return {"kind": "broken", "host": name, "host_note": "Stopped here"}
     return {"kind": "ok", "host": name, "host_note": "Closed normally"}
@@ -151,7 +159,9 @@ def timeline(session, verdict, limit=6):
     """[(hh:mm:ss, text)] for 'What happened'. Short and in time order."""
     out = []
     if session.get("start"):
-        out.append((session["start"], "Revit %s started." % (session.get("revit_version") or "")))
+        out.append((session["start"], "Revit %s %s." % (
+            session.get("revit_version") or "",
+            "started" if session.get("started", True) else "began starting")))
     opened = []
     for e in session.get("events", []):
         if e.get("kind") == "open" and (e.get("text") or "").startswith("done:"):
@@ -189,7 +199,10 @@ def actions(session, verdict):
         acts.append({"id": "reset", "label": "Reset local copy of %s" % (target or "the model"),
                      "target_guid": fail.get("suspect_guid") if fail.get("suspect_is_link")
                      else fail.get("requested_guid")})
-    if session.get("exit") in ("crash", "unknown", "killed") or fail:
+    if (verdict or {}).get("category") == "startup":
+        acts.append({"id": "startup_doctor", "label": "Run Startup Doctor for Revit %s" % (
+            session.get("revit_version") or "")})
+    elif session.get("exit") in ("crash", "unknown", "killed") or fail:
         from crashdetector import report
         model = report.main_model_name(session)
         if model:
@@ -228,6 +241,8 @@ def detail(row):
                          for e in v.get("evidence", [])]
         others = [x for x in v.get("signals", []) if x["category"] != v["category"] and x["weight"]]
         d["other"] = "; ".join(x["cause"] for x in others)
+        if v.get("category") == "startup":
+            d["other"] = ""      # "unrecoverable error" text is the crash box, not damage
     else:
         d.update({"confidence": "", "confidence_note": "", "todo": [], "cause": "",
                   "evidence": [], "other": ""})

@@ -337,6 +337,9 @@ def classify(session, rules=None, eventlog=None, history=None):
     score = scores.get(best, 0) if best else 0
 
     exit_ev = list(session.get("exit_evidence") or [])
+    if session.get("started", True) is False and session.get("exit") in ("crash", "unknown", "killed") \
+            and best != "addin":
+        return startup_failure(session, history, sigs, score)
     if best is None or score < th["low"]:
         key = "unknown" if session.get("exit") != "crash" else "random"
         c = checks[key]
@@ -345,6 +348,10 @@ def classify(session, rules=None, eventlog=None, history=None):
             "evidence": exit_ev[:MAX_EVIDENCE], "cause": c["cause"], "fix": c["fix"],
             "addin": None, "score": score, "signals": sigs, "crash_time": crash_time(session),
         }
+
+    if session.get("started", True) is False and session.get("exit") in ("crash", "unknown", "killed") \
+            and best != "addin":
+        return startup_failure(session, history, sigs, score)
 
     mine = sorted([s for s in sigs if s["category"] == best], key=lambda s: -s["weight"])
     confidence = "high" if score >= th["high"] else "medium" if score >= th["medium"] else "low"
@@ -371,3 +378,61 @@ def classify(session, rules=None, eventlog=None, history=None):
         "signals": sigs,
         "crash_time": crash_time(session),
     }
+
+
+# ------------------------------------------------------------------ start-up
+
+def versions_started(history, after):
+    """Revit versions with a session that started fine at or after `after`
+    (an ISO time): {version: newest start}."""
+    out = {}
+    for h in history or []:
+        if h.get("exit") not in ("clean", "running") or not h.get("revit_version"):
+            continue
+        t = h.get("start") or ""
+        if after and t < after[:19]:
+            continue
+        v = h["revit_version"]
+        if t > out.get(v, ""):
+            out[v] = t
+    return out
+
+
+def startup_failure(session, history, sigs, score):
+    """Verdict for a Revit that stopped before it finished starting."""
+    ver = session.get("revit_version") or "?"
+    t = crash_time(session)
+    n = len(session.get("addins") or [])
+    if n:
+        cause = ("Revit %s stopped while starting, after %d add-in%s had started and before any model "
+                 "was opened." % (ver, n, "" if n == 1 else "s"))
+    else:
+        cause = "Revit %s stopped while starting, before any add-in had loaded." % ver
+    fine = versions_started(history, t)
+    others = sorted(v for v in fine if v != ver)
+    if ver in fine:
+        cause += " It has started fine since then, so it may have been a one-off."
+    elif others:
+        cause += " Revit %s started fine after that, so this PC and your account are fine; " \
+                 "the problem is in Revit %s's own settings or install." % (" and ".join(others), ver)
+    fix = ("This is not your model. Run Startup Doctor (it works with Revit closed): it tries a fresh "
+           "Revit.ini and UI layout, graphics hardware off, a fresh web cache and add-ins off, one at a "
+           "time, and puts each back if it does not help. If none helps, repair or reinstall Revit %s." % ver)
+    if not n:
+        fix += " Over Remote Desktop, also try starting it at the computer itself."
+    evidence = list(session.get("exit_evidence") or [])[:2]
+    first = evidence[0]["line"] if evidence and evidence[0].get("line") else None
+    # what Revit was doing just before it stopped
+    before = [x for x in (session.get("tail") or []) if x.get("text") and x.get("line")
+              and (first is None or x["line"] < first)
+              and "Delta VM" not in x["text"] and "GUI Resource" not in x["text"]
+              and not re.search(r";\s*\d+:<\s*$", x["text"])]      # a bare time stamp
+    seen = set(e.get("line") for e in evidence)
+    for x in before[-3:]:
+        if x["line"] not in seen:
+            evidence.append({"line": x["line"], "text": x["text"]})
+            seen.add(x["line"])
+    evidence.sort(key=lambda e: (e["line"] is None, e["line"] or 0))
+    return {"category": "startup", "confidence": "high" if not n else "medium",
+            "evidence": evidence[:MAX_EVIDENCE], "cause": cause, "fix": fix, "addin": None,
+            "score": score, "signals": sigs, "crash_time": t, "started_fine": fine}

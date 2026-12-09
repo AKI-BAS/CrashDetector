@@ -1,0 +1,292 @@
+' 0:< Initial VM: Avail 134213260 MB, Used 25 MB, Peak 25; RAM: Avail 45975 MB, Used 64 MB, Peak 25 
+' 0:< GUI Resource Usage GDI: Avail 9997, Used 3, User: Used 1 
+'C 09-Dec-2026 11:01:48.349;  started recording journal file 
+' Build: 20260827_1515(x64)
+' Branch: RELEASE_2025.5
+' Release: 2025.5
+Dim Jrn
+Set Jrn = CrsJournalScript
+'C 09-Dec-2026 11:01:48.349;  ->desktop InitApplication 
+'C 09-Dec-2026 11:01:48.364;  <-desktop InitApplication 
+'C 09-Dec-2026 11:01:48.364;  ->desktop InitNativeInstance 
+' 0:< Options::loadOptions: m_strDataLibraryLocations=Imperial Library=C:\ProgramData\Autodesk\RVT 2025\Libraries\English-Imperial\US\, Metric Library=C:\ProgramData\Autodesk\RVT 2025\Libraries\English\US\ (defaultLib==\Library) 
+' 0:< Actual language code=ENU 
+' 0:< ::0:: Delta VM: Avail -10 -> 134213251 MB, Used +9 -> 35 MB, Peak +9 -> 35 MB; RAM: Avail -11 -> 45964 MB, Used +10 -> 75 MB, Peak +10 -> 75 MB 
+' 0:< GUI Resource Usage GDI: Avail 9997, Used 3, User: Used 6 
+'  4.816570   1:<<<wait for ForgeUnitsAdapter::configureFolders 
+' 0:< ::0:: Delta VM: Avail +1 -> 134213252 MB, Used 35 MB; RAM: Avail +29 -> 45994 MB, Used +0 -> 76 MB, Peak +0 -> 76 MB 
+' 0:< GUI Resource Usage GDI: Avail 9997, Used 3, User: Used 6 
+' 0:< Interoperability engine "RealDWG Shared 2025" installed version is 25.0.189.0. 
+' 0:< ::0:: Delta VM: Avail -63 -> 134213189 MB, Used +5 -> 40 MB, Peak +7 -> 42 MB; RAM: Avail -10 -> 45985 MB, Used +13 -> 89 MB, Peak +14 -> 90 MB 
+' 0:< GUI Resource Usage GDI: Avail 9989, Used 11, User: Used 21 
+'C 09-Dec-2026 11:02:04.844;   0:< manage involvement - application init 
+' 0:< ::0:: Delta VM: Avail -10 -> 134213179 MB, Used +1 -> 42 MB; RAM: Avail +12 -> 45997 MB, Used +4 -> 93 MB, Peak +2 -> 93 MB 
+' 0:< GUI Resource Usage GDI: Avail 9989, Used 11, User: Used 22 
+' 0:< IdSDK environment is commercial 
+' 0:< ::0:: Delta VM: Avail -25 -> 134213154 MB, Used +3 -> 46 MB, Peak +3 -> 46 MB; RAM: Avail -3 -> 45994 MB, Used +4 -> 98 MB, Peak +5 -> 99 MB 
+' 0:< GUI Resource Usage GDI: Avail 9989, Used 11, User: Used 25 
+'C 09-Dec-2026 11:02:05.354;   0:< License initialization complete 
+' 0:< License version: 8.0.7.53 
+'C 09-Dec-2026 11:02:05.354;  ->loadAllDB (this=0000021B9FC655E0) 
+' 0:< ::0:: Delta VM: Avail -159 -> 134212996 MB, Used +14 -> 61 MB, Peak +14 -> 61 MB; RAM: Avail -47 -> 45948 MB, Used +42 -> 140 MB, Peak +41 -> 140 MB 
+' 0:< GUI Resource Usage GDI: Avail 9989, Used 11, User: Used 25 
+'C 09-Dec-2026 11:02:05.417;  <-loadAllDB (this=0000021B9FC655E0) 
+' 0:< ::0:: Delta VM: Avail -131777 -> 134081219 MB, Used +11 -> 72 MB, Peak +11 -> 72 MB; RAM: Avail -42 -> 45906 MB, Used +45 -> 185 MB, Peak +47 -> 188 MB 
+' 0:< GUI Resource Usage GDI: Avail 9989, Used 11, User: Used 52 
+' 0:< SystemSettings: 
+' 0:<                   16=multiCoreCharacteristic 
+' 0:<                 true=isDotNetInstalled 
+' 0:<                 true=isAspNetInstalled 
+' 0:<              10.0.15=dotNetInstalledVersionString 
+' 0:<                false=isProcessUserModeExceptionPolicyDisabledForCallbackFilter 
+' 0:< ::0:: Delta VM: Avail -65760 -> 134015459 MB, Used +4 -> 77 MB, Peak +4 -> 77 MB; RAM: Avail -37 -> 45869 MB, Used +8 -> 194 MB, Peak +6 -> 194 MB 
+' 0:< GUI Resource Usage GDI: Avail 9986, Used 14, User: Used 53 
+' 0:< CefSharp log severity: 99 
+' 0:< Cef command line arguments: --allow-universal-access-from-files --allow-file-access-from-files --disable-component-update --force-light-mode  
+' 0:< ::0:: Delta VM: Avail -88 -> 134015372 MB, Used +3 -> 80 MB, Peak +3 -> 80 MB; RAM: Avail -17 -> 45853 MB, Used +15 -> 209 MB, Peak +15 -> 209 MB 
+' 0:< GUI Resource Usage GDI: Avail 9984, Used 16, User: Used 71 
+' 0:< CefSharp has been initialized successfully! 
+' 0:< ::0:: Delta VM: Avail -35 -> 134015337 MB, Used +5 -> 86 MB, Peak +5 -> 86 MB; RAM: Avail -28 -> 45826 MB, Used +17 -> 226 MB, Peak +17 -> 226 MB 
+' 0:< GUI Resource Usage GDI: Avail 9982, Used 18, User: Used 84 
+'C 09-Dec-2026 11:02:06.757;   0:< manage licensing 
+'C 09-Dec-2026 11:02:07.765;   0:< LicenseUpd(1)  
+' 0:< ::0:: Delta VM: Avail +39 -> 134015377 MB, Used +1 -> 87 MB, Peak +1 -> 87 MB; RAM: Avail -68 -> 45758 MB, Used +4 -> 230 MB, Peak +4 -> 230 MB 
+' 0:< GUI Resource Usage GDI: Avail 9982, Used 18, User: Used 83 
+'C 09-Dec-2026 11:02:07.765;   0:< Delayed start 
+' 0:< License mode: User 
+' 0:< Status: Your license will expire in 1 days. 
+' 0:< Type: USER 
+' 0:< Usage: USER 
+' 0:< Behavior: USER 
+' 0:< Expiration: Tuesday, February 09, 2027 
+  'E 09-Dec-2026 11:02:07.766;   0:< 
+  ' [Jrn.ViewerMode] 0
+' 0:< ::1:: Delta VM: Avail -136 -> 134015242 MB, Used +29 -> 117 MB, Peak +42 -> 130 MB; RAM: Avail -56 -> 45703 MB, Used +58 -> 289 MB, Peak +58 -> 289 MB 
+' 0:< GUI Resource Usage GDI: Avail 9950, Used 50, User: Used 91 
+' 0:< Setting WPF rendering mode to SoftwareOnly 
+' 0:< ::1:: Delta VM: Avail -6 -> 134015236 MB, Used +18 -> 135 MB, Peak +4 -> 135 MB; RAM: Avail -36 -> 45668 MB, Used +21 -> 310 MB, Peak +21 -> 310 MB 
+' 0:< GUI Resource Usage GDI: Avail 9795, Used 205, User: Used 154 
+' 0:< MFCMainFrmWPF            c072e=hWnd            e0afe=mdi client 
+' 0:< ::1:: Delta VM: Avail -73 -> 134015163 MB, Used +58 -> 193 MB, Peak +58 -> 193 MB; RAM: Avail -57 -> 45611 MB, Used +73 -> 383 MB, Peak +73 -> 383 MB 
+' 0:< GUI Resource Usage GDI: Avail 9793, Used 207, User: Used 160 
+' 0:< Autodesk Revit 2025 
+' 0:< 64-bit load point = C:\Program Files\Autodesk\Revit 2025 
+' 0:< this journal = C:\Users\user1\AppData\Local\Autodesk\Revit\Autodesk Revit 2025\Journals\journal.0318.txt 
+'C 09-Dec-2026 11:02:09.342;  Journal Init 
+'C 09-Dec-2026 11:02:09.342;   0:< Log Summary 
+' 0:< .Marshalling 
+' 0:< ...CompactCaching = 1 (Enabled) 
+' 0:< .ThreadPool 
+' 0:< ...ActivePoolSize = 51 
+' 0:< ...ConfiguredPoolSize = automatic 
+' 0:< ...ParallelCores = 16 
+' 0:< ...RequestedPoolSize = automatic 
+' 0:< .Tuning 
+' 0:< ...ElemTable = 1 (Serial except when multithreaded) 
+'C 09-Dec-2026 11:02:09.342;  BC: 0,0,0 
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "CategoryDisciplineFilter"  , 63
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "DisciplineOption"  , 32253
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "TabDisplayOptions"  , "StayOnModifyInProject" , 0
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "TabDisplayOptions"  , "StayOnModifyInFamily" , 1
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "TabDisplayOptions"  , "ActiveCtOnSelection" , 1
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Data  _
+        "JournalDefaultTemplate"  , "Imperial Multi-discipline=$AllUsersAppData\Templates\English-Imperial\Model_01.rte, Metric Multi-discipline=$AllUsersAppData\Templates\English\Model_02.rte, Model_03=S:\Projects\Folder1\Model_03.rte" 
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Data  _
+        "JournalDefaultViewDiscipline"  , "Coordination" 
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "Version"  , "2025.000" , "2.179" 
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "Username"  , "user2" 
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "MoveCopy_Disjoin"  , 1
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "Rotate_Disjoin"  , 1
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "Mirror_Copy"  , 0
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "Offset_Offset_Metric"  , 0.32808398950131
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "Scale_Scale"  , 1.14007414157242
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "Family_PlaceOrRehostMode"  , 3094
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "AllowLinkSelection"  , 1
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "AllowFaceSelection"  , 1
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "AllowUnderlaySelection"  , 0
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "AllowPinnedSelection"  , 1
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "ActivateControlsEnabled"  , 0
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "ShowMakeElementEditableControls"  , 0
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "ThinLinesEnabled"  , 1
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "JournalDataAlignmentStationLabelSetIntervalMeters"  , 3280.83989501312317
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "JournalDataAlignmentStationLabelSetIntervalFeet"  , 100.00000000000000
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "JournalDataAlignmentStationLabelSetIntervalUsSurvey"  , 100.00020000040000
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "JournalDataAlignmentStationLabelSetOffsetMeters"  , 0.01640419947507
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "JournalDataAlignmentStationLabelSetOffsetFeet"  , 0.01041666666667
+'H 09-Dec-2026 11:02:09.342;   0:< 
+Jrn.Directive  _
+        "JournalDataAlignmentStationLabelSetOffsetUsSurvey"  , 0.01041668750004
+'C 09-Dec-2026 11:02:09.357;   1:< logging main created main queue Session28236_P0MainQueue 
+'C 09-Dec-2026 11:02:09.357;   1:< logging started queue minder  
+'C 09-Dec-2026 11:02:09.357;   1:< logging started worker services  
+  ' 0:< ::1:: Delta VM: Avail -195 -> 134014969 MB, Used +25 -> 219 MB, Peak +29 -> 223 MB; RAM: Avail -170 -> 45441 MB, Used +109 -> 493 MB, Peak +109 -> 493 MB 
+  ' 0:< GUI Resource Usage GDI: Avail 9783, Used 217, User: Used 167 
+  'E 09-Dec-2026 11:02:11.063;   0:< 
+  Jrn.RibbonEvent "TabActivated:Architecture" 
+' 0:< ::2:: Delta VM: Avail -53 -> 134014917 MB, Used +31 -> 250 MB, Peak +27 -> 250 MB; RAM: Avail +93 -> 45535 MB, Used +34 -> 527 MB, Peak +34 -> 527 MB 
+' 0:< GUI Resource Usage GDI: Avail 9774, Used 226, User: Used 175 
+'C 09-Dec-2026 11:02:11.641;   0:< Notify Active View. 
+' 0:< ::2:: Delta VM: Avail -39 -> 134014878 MB, Used +41 -> 291 MB, Peak +43 -> 294 MB; RAM: Avail -69 -> 45467 MB, Used +45 -> 573 MB, Peak +48 -> 576 MB 
+' 0:< GUI Resource Usage GDI: Avail 9762, Used 238, User: Used 175 
+' 0:< API_SUCCESS { Registered an external service: Name(DirectContext3D Service); VendorId(ADSK); ServiceId(e454a471-b9f3-4cb7-96b1-bab4cf7742a6) } 
+' 0:< API_SUCCESS { Registered an external service: Name(External Data Type Service); VendorId(ADSK); ServiceId(e05a890c-311f-47e5-9652-ebfb7da7663c) } 
+' 0:< API_SUCCESS { Registered an external service: Name(External Resource Service); VendorId(ADSK); ServiceId(b3892e5f-9161-4bbc-958a-c8ef75e94e96) } 
+' 0:< API_SUCCESS { Registered an external service: Name(External Data Type Service); VendorId(ADSK); ServiceId(8b40f7b3-625b-4e63-8f95-0252f3c488ff) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Generic Repository Helper Service); VendorId(ADSK); ServiceId(cf24951a-62aa-4c7c-a26a-cdb1379b3649) } 
+' 0:< API_SUCCESS { Registered an external service: Name(GeometryAugmentationService); VendorId(ADSK); ServiceId(d62a169f-132f-4283-bd7f-1b81c13c9cee) } 
+' 0:< API_SUCCESS { Registered an external service: Name(AXM Importer Service); VendorId(ADSK); ServiceId(af2183c2-e854-41cf-85bb-fe0675f12181) } 
+' 0:< API_SUCCESS { Registered an external service: Name(NavisworksExportService); VendorId(ADSK); ServiceId(a9bdf0fd-2632-429e-bc35-50ebc2b824d2) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Infrastructure Alignment Information Service.); VendorId(ADSK); ServiceId(7ca4bc09-66de-4fed-93db-5c8e02874e9d) } 
+' 0:< API_SUCCESS { Registered an external service: Name(External Parameter Service); VendorId(ADSK); ServiceId(0d4ef84e-987b-4106-9a53-2b460ec38abc) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Forge Schema Service); VendorId(ADSK); ServiceId(5ec7ab6b-5971-48f2-8f76-d49930e766d7) } 
+' 0:< API_SUCCESS { Registered an external service: Name(EntitlementExternalService); VendorId(ADSK); ServiceId(9111ab07-9bd9-4b68-a01f-c0a0dcae1564) } 
+' 0:< API_SUCCESS { Registered an external service: Name(ModelAccessValidationService); VendorId(ADSK); ServiceId(584ac31c-5e21-4892-95b5-382680d021bf) } 
+' 0:< API_SUCCESS { Registered an external service: Name(CloudExternalService); VendorId(ADSK); ServiceId(279080e0-8c45-44eb-9027-d4eb37ece90d) } 
+' 0:< API_SUCCESS { Registered an external service: Name(CustomFieldService); VendorId(ADSK); ServiceId(eb3a8cce-ba50-4b3a-ba8f-b28c8b96fd7d) } 
+' 0:< API_SUCCESS { Registered an external service: Name(ExternalDataManagerService); VendorId(ADSK); ServiceId(f036684f-7c8a-4f51-88aa-12dee1414d7b) } 
+' 0:< API_SUCCESS { Registered an external service: Name(WallPlacementPostProcessingService); VendorId(ADSK); ServiceId(b0568f8a-a32c-4fc8-8c6f-1c2b7be7cefd) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Code Checking Parameter Service); VendorId(ADSK); ServiceId(de6db8de-dea6-40bd-9503-4ffe62ff6143) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Hole Definition Service); VendorId(ADSK); ServiceId(9d39d4fe-6e5f-4088-8655-b349d00e864a) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Modify Connection Ranges of applicability Service); VendorId(ADSK); ServiceId(f04d2d31-5d7d-4ec0-8a2b-c52fbd6d83c5) } 
+' 0:< API_SUCCESS { Registered an external service: Name(FramingProfileService); VendorId(ADSK); ServiceId(b2f816c0-6493-4537-8067-78a4e67f559e) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Modify Connection Parameters Service); VendorId(ADSK); ServiceId(e9c0f948-320e-4e7f-a573-10755555305d) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Connection Type Changed Service); VendorId(ADSK); ServiceId(e31c3100-9cab-4303-b85b-4171703ce1c4) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Section Type Parameter Service); VendorId(ADSK); ServiceId(c42c9b55-c491-4611-97e9-9e617958e13e) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Site Insert Service); VendorId(ADSK); ServiceId(c9979a42-11ab-4c25-93e1-abfb50b7be60) } 
+' 0:< API_SUCCESS { Registered an external service: Name(RebarSpliceService); VendorId(ADSK); ServiceId(79db7e62-4fde-4629-a89e-f0417ea50db3) } 
+' 0:< API_SUCCESS { Registered an external service: Name(RebarUpdateService); VendorId(ADSK); ServiceId(a2c22b44-c231-4d3f-b653-b81b6f8be150) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Path of travel calculator); VendorId(ADSK); ServiceId(ee502325-58ce-4d6e-9a2c-643608b1fbd9) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Internal Forces Service); VendorId(ADSK); ServiceId(a97444aa-af8d-4a1e-af1f-fa7b77b368ee) } 
+' 0:< API_SUCCESS { Registered an external service: Name(ATF Service); VendorId(ADSK); ServiceId(bb3a96c9-e04a-40e4-8ecf-1464dd6aa7eb) } 
+' 0:< API_SUCCESS { Registered an external service: Name(IFC Export Service); VendorId(ADSK); ServiceId(d8b95737-f943-414c-9ad7-86785bf1acbc) } 
+' 0:< API_SUCCESS { Registered an external server: Name(Revit IFC Exporter); VendorId(ADSK); ServerId(ef8d0493-7f36-42b5-b9aa-8aaac716482b); ServiceId(d8b95737-f943-414c-9ad7-86785bf1acbc) } 
+  'E 09-Dec-2026 11:02:11.724;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: ef8d0493-7f36-42b5-b9aa-8aaac716482b Rvt.Attr.ExternalService: d8b95737-f943-414c-9ad7-86785bf1acbc 
+' 0:< API_SUCCESS { Registered an external service: Name(IFC Import Service); VendorId(ADSK); ServiceId(98d317e2-e943-4cc0-a3da-2edf32a5d942) } 
+' 0:< API_SUCCESS { Registered an external server: Name(Revit IFC Importer); VendorId(ADSK); ServerId(660a7370-f6d6-43c8-8456-6b2eea785110); ServiceId(98d317e2-e943-4cc0-a3da-2edf32a5d942) } 
+  'E 09-Dec-2026 11:02:11.724;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: 660a7370-f6d6-43c8-8456-6b2eea785110 Rvt.Attr.ExternalService: 98d317e2-e943-4cc0-a3da-2edf32a5d942 
+' 0:< API_SUCCESS { Registered an external service: Name(Duct Fitting/Accessory Pressure Drop Calculator); VendorId(ADSK); ServiceId(785d0bd7-3088-489a-af7a-593fc32e2540) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Pipe Fitting/Accessory Pressure Drop Calculator); VendorId(ADSK); ServiceId(b8656566-e4ef-4e6a-bedb-9ecc6b5a2780) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Duct Pressure Drop Calculator); VendorId(ADSK); ServiceId(8c707bd6-ecd6-4150-a0df-bd6c85dd9bb0) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Pipe Pressure Drop Calculator); VendorId(ADSK); ServiceId(62d13e0c-9fe1-4d8e-a0c7-1f93d24cf3f3) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Plumbing Flow Calculator); VendorId(ADSK); ServiceId(bf0da776-5307-4747-8285-f358e92a90d0) } 
+' 0:< API_SUCCESS { Registered an external service: Name(External Resource UI Service); VendorId(ADSK); ServiceId(1fe75ba7-79d4-45f6-8e31-c1b83d4476a9) } 
+' 0:< API_SUCCESS { Registered an external service: Name(IFC EntityTree Service); VendorId(ADSK); ServiceId(5ec4b93e-de36-4d55-b3b8-fc9b2414e5c4) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Macro Manager UI Service); VendorId(ADSK); ServiceId(c6829016-05f4-4be7-bd3c-715018a43e09) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Revisions on Sheets UI Service); VendorId(ADSK); ServiceId(2eb13e27-1900-4418-aaeb-4e0949a3b547) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Site Linker UI Service); VendorId(ADSK); ServiceId(a177f6c8-d1f6-49e2-87bc-f70edbeac5a3) } 
+' 0:< API_SUCCESS { Registered an external service: Name(View Sheet Set UI Service); VendorId(ADSK); ServiceId(36b89c5b-5f3d-46ab-96c9-b37c8f31687d) } 
+' 0:< API_SUCCESS { Registered an external service: Name(CustomFieldEditPropertiesService); VendorId(ADSK); ServiceId(325659b3-bba5-4495-b05e-3ab2b1244df5) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Snapping Service); VendorId(ADSK); ServiceId(aaa05780-790c-43dc-bc41-1c2150227f45) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Duct fitting and accessory pressure drop UI service); VendorId(ADSK); ServiceId(52009bda-c817-4aef-aa31-36dc3742516e) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Pipe fitting and accessory pressure drop UI service); VendorId(ADSK); ServiceId(1931b323-1d29-4083-b1ce-bfdcddd011af) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Electrical Analytical Load Set UI Service); VendorId(ADSK); ServiceId(2eb7ec97-9e54-4b9e-b491-a15f8465258d) } 
+' 0:< API_SUCCESS { Registered an external service: Name(Electrical Analytical Load Scenarios UI Service); VendorId(ADSK); ServiceId(df2d8465-0915-45ee-bdd3-b5c0007ed51f) } 
+' 0:< API_SUCCESS { Registered an external service: Name(TemporaryGraphicsHandlerService); VendorId(ADSK); ServiceId(2784f4a1-f33e-4d46-b5b2-82b352b68046) } 
+' 0:< API_SUCCESS { Registered an external server: Name(RvtLinkServer); VendorId(ADSK); ServerId(b9ac22ad-3594-4bf8-94a1-d14651d5b4be); ServiceId(f036684f-7c8a-4f51-88aa-12dee1414d7b) } 
+  'E 09-Dec-2026 11:02:11.725;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: b9ac22ad-3594-4bf8-94a1-d14651d5b4be Rvt.Attr.ExternalService: f036684f-7c8a-4f51-88aa-12dee1414d7b 
+' 0:< API_SUCCESS { Registered an external server: Name(IFCLinkServer); VendorId(ADSK); ServerId(b9835d8d-706c-4777-a59d-5787656bdf91); ServiceId(f036684f-7c8a-4f51-88aa-12dee1414d7b) } 
+  'E 09-Dec-2026 11:02:11.725;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: b9835d8d-706c-4777-a59d-5787656bdf91 Rvt.Attr.ExternalService: f036684f-7c8a-4f51-88aa-12dee1414d7b 
+' 0:< API_SUCCESS { Registered an external server: Name(CADLinkServer); VendorId(ADSK); ServerId(32395821-6ec2-4572-878c-d0cc1fe2d0bf); ServiceId(f036684f-7c8a-4f51-88aa-12dee1414d7b) } 
+  'E 09-Dec-2026 11:02:11.726;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: 32395821-6ec2-4572-878c-d0cc1fe2d0bf Rvt.Attr.ExternalService: f036684f-7c8a-4f51-88aa-12dee1414d7b 
+' 0:< API_SUCCESS { Registered an external server: Name(DWFLinkServer); VendorId(ADSK); ServerId(904cc78a-8459-460b-9777-68c8d4588e9b); ServiceId(f036684f-7c8a-4f51-88aa-12dee1414d7b) } 
+  'E 09-Dec-2026 11:02:11.726;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: 904cc78a-8459-460b-9777-68c8d4588e9b Rvt.Attr.ExternalService: f036684f-7c8a-4f51-88aa-12dee1414d7b 
+' 0:< API_SUCCESS { Registered an external server: Name(PointCloudLinkServer); VendorId(ADSK); ServerId(5c3fadaa-4ec4-4066-8552-c0f7a6eea817); ServiceId(f036684f-7c8a-4f51-88aa-12dee1414d7b) } 
+  'E 09-Dec-2026 11:02:11.726;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: 5c3fadaa-4ec4-4066-8552-c0f7a6eea817 Rvt.Attr.ExternalService: f036684f-7c8a-4f51-88aa-12dee1414d7b 
+' 0:< API_SUCCESS { Registered an external server: Name(TopographyLinkServer); VendorId(ADSK); ServerId(238762ea-f491-4d6d-8f73-c1e08bdea27c); ServiceId(f036684f-7c8a-4f51-88aa-12dee1414d7b) } 
+  'E 09-Dec-2026 11:02:11.726;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: 238762ea-f491-4d6d-8f73-c1e08bdea27c Rvt.Attr.ExternalService: f036684f-7c8a-4f51-88aa-12dee1414d7b 
+' 0:< API_SUCCESS { Registered an external server: Name(PDFLinkServer); VendorId(ADSK); ServerId(a17c032d-eac9-4baa-843a-f7d88a4d9292); ServiceId(f036684f-7c8a-4f51-88aa-12dee1414d7b) } 
+  'E 09-Dec-2026 11:02:11.727;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: a17c032d-eac9-4baa-843a-f7d88a4d9292 Rvt.Attr.ExternalService: f036684f-7c8a-4f51-88aa-12dee1414d7b 
+' 0:< API_SUCCESS { Registered an external server: Name(ImageLinkServer); VendorId(ADSK); ServerId(d8f6dcb2-f031-4531-b9b4-557c7fb8f1a4); ServiceId(f036684f-7c8a-4f51-88aa-12dee1414d7b) } 
+  'E 09-Dec-2026 11:02:11.727;   0:< 
+  ' [Jrn.RegisterExternalServer] Rvt.Attr.ExternalServer: d8f6dcb2-f031-4531-b9b4-557c7fb8f1a4 Rvt.Attr.ExternalService: f036684f-7c8a-4f51-88aa-12dee1414d7b 
+' 0:< ::12:: Delta VM: Avail +23 -> 134014902 MB, Used +3 -> 295 MB, Peak +7 -> 301 MB; RAM: Avail -7 -> 45460 MB, Used +13 -> 587 MB, Peak +17 -> 594 MB 
+' 0:< GUI Resource Usage GDI: Avail 9762, Used 238, User: Used 176 
+' 0:< Exception occurred 
+'C 09-Dec-2026 11:02:12.597;   0:< ExceptionCode=0xc0000005 ExceptionFlags=0x00000081 ExceptionAddress=00007FFDD8BC56CA 
+'C 09-Dec-2026 11:02:12.597;  BC: 0,0,1 
+' 0:<   System (MB) [Available /  Total ]  [Revit Memory Usage (MB)   ] 
+' 0:< RAM Statistics:    45460 /    65230       587=InUse      594=Peak  
+' 0:< VM  Statistics: 134014904 / 134217727       294=InUse      301=Peak  
+'C 09-Dec-2026 11:02:12.610;  [0000d670]QueueMinder stopped 
+'C 09-Dec-2026 11:02:12.610;   1:< logging finished virtualization services  
+'C 09-Dec-2026 11:02:12.610;   1:< logging finished worker services  
+'C 09-Dec-2026 11:02:12.615;   1:< logging erased queues  
+' 0:< ::12:: Delta VM: Avail +22 -> 134014924 MB, Used 295 MB; RAM: Avail +33 -> 45494 MB, Used -2 -> 586 MB 
+' 0:< GUI Resource Usage GDI: Avail 9762, Used 238, User: Used 153 
+' 0:< CefSharp has been shutdown successfully! 
+' 0:< Unconverted MessageBox "An unrecoverable error has occurred.  The program will now be terminated.  All of your data has been recently saved, so there is no need to create recovery files.
+'
+'Select Help or press F1 for more information on possible causes of unrecoverable errors." 
+'C 09-Dec-2026 11:02:12.759;   0:< Notify Active View. 
+' 0:< ::12:: Delta VM: Avail -120 -> 134014805 MB, Used +11 -> 306 MB, Peak +20 -> 322 MB; RAM: Avail -3 -> 45491 MB, Used +18 -> 604 MB, Peak +21 -> 615 MB 
+' 0:< GUI Resource Usage GDI: Avail 9756, Used 244, User: Used 160 
+' 0:< MFC MainFrame activated 
+'C 09-Dec-2026 11:02:15.143;   0:< Notify Active View. 
+'H 09-Dec-2026 11:02:15.143;   0:< 
+Jrn.Data  _
+        "MessageBox"  , "IDOK" , "An unrecoverable error has occurred.  The program will now be terminated.  All of your data has been recently saved, so there is no need to create recovery files." & vbLf & "" & vbLf & "Select Help or press F1 for more information on possible causes of unrecoverable errors." 
+'C 09-Dec-2026 11:02:15.143;   0:< License shutdown starting 
+'C 09-Dec-2026 11:02:15.204;   0:< License cleanup complete: 20, 0 
+' 0:< CefSharp has been shutdown successfully! 
+'C 09-Dec-2026 11:02:15.204;  program terminated 

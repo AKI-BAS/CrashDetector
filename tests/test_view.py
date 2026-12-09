@@ -92,7 +92,7 @@ def test_report_button_uses_the_window(monkeypatch, tmp_path):
         exec(compile(f.read(), BUTTON, "exec"), g)
     assert alerts == [] and sel.shown == []
     rows, enrich, foot = shown[0]
-    assert all(r["session"]["revit_version"] == "2026" for r in rows)
+    assert set(r["session"]["revit_version"] for r in rows) == {"2025", "2026"}
     crash = [r for r in rows if r["verdict"]][0]
     assert enrich(crash)["verdict"]["category"]
     assert "Shift+Click" in foot

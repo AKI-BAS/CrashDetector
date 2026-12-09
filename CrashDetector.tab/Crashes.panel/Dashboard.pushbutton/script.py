@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Dashboard: write %LOCALAPPDATA%\\CrashDetector\\dashboard.html and open it.
 Numbers and layout live in crashdetector.dashboard (pure, tested).
-Shift+Click: all installed Revit versions.
+All installed Revit versions. Shift+Click: this version only.
 """
 import io
 import os
@@ -20,7 +20,7 @@ UI_DIR = os.path.join(os.path.dirname(dashboard.__file__), "ui")
 
 
 def main():
-    paths = report.recent_journals(LOCALAPPDATA, None if shift else [str(app.VersionNumber)], "dashboard")
+    paths = report.recent_journals(LOCALAPPDATA, [str(app.VersionNumber)] if shift else None, "dashboard")
     with forms.ProgressBar(title="Reading journals ({value} of {max_value})") as pb:
         sessions = report.load_sessions(
             paths, cache_path=os.path.join(app_dir(), "cache", "sessions.json"),

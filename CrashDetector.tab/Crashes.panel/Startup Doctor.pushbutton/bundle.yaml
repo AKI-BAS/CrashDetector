@@ -1,0 +1,9 @@
+title: Startup Doctor
+tooltip: >-
+  For a Revit version that will not start. Opens a small tool outside Revit
+  that shows how that version's last start ended, then tries the usual fixes
+  one at a time (fresh Revit.ini and UI layout, graphics hardware off, fresh web
+  cache, add-ins off) and puts each one back if it does not help. Nothing is
+  deleted and models are never touched. You can also run tools\StartupDoctor.bat
+  with no Revit open at all.
+author: Aki

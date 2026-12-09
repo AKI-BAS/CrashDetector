@@ -583,6 +583,9 @@ def parse_lines(lines, journal_id="journal", journal_path="", dump_files=None):
 
     _fill_failure_guids(s)
     s["addins"] = [addins[k] for k in addin_order]
+    # Did Revit finish starting? (False: it failed during start-up.)
+    s["started"] = bool(models) or any(e["kind"] in ("command", "open", "sync", "save") for e in events) or \
+        any("doStartupWarnings" in line for line in lines)
     # opened models first, then links
     s["models"] = sorted([models[k] for k in model_order], key=lambda m: m["link"])
 
