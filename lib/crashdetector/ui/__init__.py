@@ -1031,3 +1031,135 @@ class PreflightWindow(Base):
             sp.Children.Add(g)
         box.Child = sp
         return box
+
+
+# ====================================================================== open safely
+
+SAFE_XAML = RESET_XAML.replace("Reset Local Copy", "Open Safely")
+
+
+class OpenSafelyWindow(Base):
+    """Pick a model and how to open it with as little loaded as possible.
+
+    cands: from crashdetector.safeopen.candidates. first: one of them to pick.
+    After closing, self.result is (candidate, options) or None."""
+
+    def __init__(self, cands, first=None):
+        from crashdetector import safeopen
+        Base.__init__(self, SAFE_XAML)
+        self.so = safeopen
+        self.cands = list(cands)
+        self.opts = {}
+        self.result = None
+        t = self.el("Title1")
+        t.FontFamily = self.f_head
+        r1 = Run("Open safely. ")
+        r1.Foreground = brush(INK)
+        r2 = Run("Load as little as possible.")
+        r2.Foreground = brush(PENCIL)
+        t.Inlines.Add(r1)
+        t.Inlines.Add(r2)
+        self.el("Intro").Text = (
+            "For a model that keeps crashing. A file is copied first and only the copy opens, "
+            "with links off and worksets closed. A cloud model opens detached. "
+            "Your model is never changed.")
+        self.el("Go").Content = self.text("Open safely", 13.5, "#FFFFFF", wrap=False)
+        self.el("Switch").Content = self.text("Browse for a file...", 13.5, INK, wrap=False)
+        self.el("CloseBtn").Click += self.safe(lambda s, e: self.Close())
+        self.el("Go").Click += self.safe(lambda s, e: self._go())
+        self.el("Switch").Click += self.safe(lambda s, e: self._browse())
+        lst = self.el("Models")
+        lst.SelectionChanged += self.safe(lambda s, e: self._picked())
+        for c in self.cands:
+            lst.Items.Add(self._card(safeopen.card(c)))
+        self.el("Go").IsEnabled = False
+        if self.cands:
+            lst.SelectedIndex = self.cands.index(first) if first in self.cands else 0
+        else:
+            self._panel_text("No models in the recent journals. Use Browse for a file.")
+
+    def _card(self, c):
+        sp = StackPanel()
+        row = StackPanel()
+        row.Orientation = Orientation.Horizontal
+        row.Children.Add(self.text(c["title"], 14, INK, self.f_bold, wrap=False))
+        if c["badge"]:
+            p = self.pill(c["badge"], "bad")
+            p.Margin = Thickness(10, 0, 0, 0)
+            row.Children.Add(p)
+        sp.Children.Add(row)
+        sp.Children.Add(self.text(c["sub"], 12, BODY, margin=(0, 4, 0, 0), wrap=False))
+        item = ListBoxItem()
+        item.Content = sp
+        return item
+
+    def _current(self):
+        i = self.el("Models").SelectedIndex
+        return self.cands[i] if 0 <= i < len(self.cands) else None
+
+    def _panel_text(self, value, color=BODY):
+        body = self.el("PanelBody")
+        body.Children.Clear()
+        body.Children.Add(self.text(value, 13.5, color))
+
+    def _picked(self):
+        c = self._current()
+        if c is None:
+            return
+        self._show(c)
+
+    def _show(self, c):
+        from System.Windows.Controls import CheckBox
+        so = self.so
+        body = self.el("PanelBody")
+        body.Children.Clear()
+        body.Children.Add(self.text(so.why(c), 13.5, INK, margin=(0, 0, 0, 6)))
+        if c.get("path"):
+            body.Children.Add(self.text(c["path"], 12, INK, self.f_mono, margin=(0, 0, 0, 10)))
+        stop = so.blocker(c)
+        self.el("Go").IsEnabled = not stop
+        if stop:
+            body.Children.Add(self.text(stop, 13.5, BLUE))
+            return
+        opts = self.opts.setdefault(c["key"], so.default_options(c))
+        boxes = WrapPanel()
+        boxes.Margin = Thickness(0, 0, 0, 10)
+        for key, label in (("close_worksets", "Close all worksets"),
+                           ("unload_links", "Switch links off"),
+                           ("audit", "Audit")):
+            cb = CheckBox()
+            cb.Content = self.text(label, 13, INK, wrap=False)
+            cb.IsChecked = bool(opts.get(key))
+            cb.Margin = Thickness(0, 0, 22, 0)
+            if key == "unload_links" and c["kind"] == "cloud":
+                cb.IsEnabled = False
+                cb.ToolTip = "Cloud links can't be switched off before opening. Closed worksets keep links on their own worksets from loading."
+
+            def flip(s, e, key=key, cb=cb, c=c):
+                self.opts[c["key"]][key] = bool(cb.IsChecked)
+                self._show(c)
+            cb.Click += self.safe(flip)
+            boxes.Children.Add(cb)
+        body.Children.Add(boxes)
+        for i, line in enumerate(so.steps(c, opts)):
+            body.Children.Add(self.text("%d.  %s" % (i + 1, line), 13, BODY, margin=(0, 0, 0, 5)))
+
+    def _browse(self):
+        path = forms.pick_file(file_ext="rvt")
+        if not path:
+            return
+        c = self.so.browse_candidate(path)
+        for i, old in enumerate(self.cands):
+            if old["key"] == c["key"]:
+                self.el("Models").SelectedIndex = i
+                return
+        self.cands.insert(0, c)
+        self.el("Models").Items.Insert(0, self._card(self.so.card(c)))
+        self.el("Models").SelectedIndex = 0
+
+    def _go(self):
+        c = self._current()
+        if c is None or self.so.blocker(c):
+            return
+        self.result = (c, dict(self.opts.setdefault(c["key"], self.so.default_options(c))))
+        self.Close()

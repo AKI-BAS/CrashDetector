@@ -17,6 +17,7 @@ from crashdetector.log import app_dir, log
 app = __revit__.Application                      # noqa: F821 (pyRevit global)
 shift = __shiftclick__                           # noqa: F821 (pyRevit global)
 LOCALAPPDATA = os.environ.get("LOCALAPPDATA", "")
+PENDING = []   # a session whose model the user wants to open safely
 
 
 def open_cloud_guids():
@@ -68,6 +69,11 @@ def on_action(sessions):
             flow = resetflow.Flow(sessions, LOCALAPPDATA, str(app.VersionNumber),
                                   os.path.join(app_dir(), "cache-backup"), open_cloud_guids, log)
             ui.ResetWindow(flow, preselect_guid=act.get("target_guid")).show_dialog()
+        elif act["id"] == "open_safely":
+            # Opening a model from inside this window is not safe: close it first,
+            # the Open Safely window comes up right after.
+            PENDING[:] = [row["session"]]
+            window.Close()
     return run
 
 
@@ -105,6 +111,9 @@ def main():
     except Exception:   # noqa: BLE001 - never leave the user with nothing
         log("Crash Report window failed, using the plain list:\n" + traceback.format_exc())
         show_plain(sessions, rows)
+    if PENDING:
+        from crashdetector import safeflow
+        safeflow.run(__revit__, rows, preselect=PENDING[0])   # noqa: F821 (pyRevit global)
 
 
 try:

@@ -1,0 +1,7 @@
+title: Open Safely
+tooltip: >-
+  Open a model that keeps crashing with as little loaded as possible. A file is
+  copied first and only the copy opens, with Revit links off, worksets closed
+  and detached. A cloud model opens detached with worksets closed. Your model is
+  never changed.
+author: Aki

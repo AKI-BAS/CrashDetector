@@ -189,6 +189,11 @@ def actions(session, verdict):
         acts.append({"id": "reset", "label": "Reset local copy of %s" % (target or "the model"),
                      "target_guid": fail.get("suspect_guid") if fail.get("suspect_is_link")
                      else fail.get("requested_guid")})
+    if session.get("exit") in ("crash", "unknown", "killed") or fail:
+        from crashdetector import report
+        model = report.main_model_name(session)
+        if model:
+            acts.append({"id": "open_safely", "label": "Open %s safely" % model})
     if session.get("journal_path"):
         acts.append({"id": "journal", "label": "Open the journal"})
         acts.append({"id": "folder", "label": "Show the journal folder"})

@@ -10,9 +10,9 @@ CrashDetector can't stop Revit crashing. Crashes happen inside Autodesk's code.
 What it does is explain crashes, warn you before risky conditions, and make
 recovery fast.
 
-> Status: built: the journal parser, crash verdicts, Crash Report, Reset
-> Local Copy, Pre-flight Check, Live Warnings, Restore Points, Dashboard and
-> Settings. Not built yet: Open safely and save nudges.
+> Status: built: the journal parser, crash verdicts, Crash Report, Open
+> Safely, Reset Local Copy, Pre-flight Check, Live Warnings, Restore Points,
+> Dashboard and Settings. Next: Speed Check. Not built yet: save nudges.
 
 ## Install
 In pyRevit, open Extensions and install CrashDetector, or run:
@@ -37,7 +37,7 @@ Then reload pyRevit.
 - **It never changes a model.** No transactions, no save, sync, delete or
   purge calls anywhere in the code. A test (`tests/test_safety.py`) fails if
   one is ever added. Restoring and resetting only copy or move files, and
-  never over an existing model.
+  never over an existing model. Open Safely only changes its own copy.
 - **Hooks can't raise.** Each hook file is one `try` with a bare `except`,
   so even a missing module or a .NET error stays inside CrashDetector.
   Checked by a test.
@@ -95,6 +95,21 @@ Then reload pyRevit.
   before. Hooks never read journals: Crash Report, Pre-flight Check and this
   button save a small index (`cache\watch.json`) that the hooks look up.
   Thresholds live in `%LOCALAPPDATA%\CrashDetector\settings.json`.
+- **Open Safely** (built): opens a model that keeps crashing with as little
+  loaded as possible. The list shows models from your recent journals, the
+  ones that crashed or would not open first ("Browse for a file..." for any
+  other). A file is first copied to `Documents\CrashDetector Safe Copies\
+  <Model>_SAFE_<yyyymmdd-HHMM>.rvt` and only the copy is touched: its Revit
+  links are switched off (`TransmissionData`, on the copy only), and it opens
+  detached with all worksets closed. A cloud model opens straight from the
+  cloud, detached, worksets closed (links on their own worksets stay
+  unloaded). Audit is ticked when the model's data looked damaged before.
+  Then open worksets one at a time in Manage Worksets to find the one that
+  crashes. The last 3 safe copies are kept. Crash Report has an "Open X
+  safely" button for the crashed model. Choosing and wording are in
+  `safeopen.py` (pure, tested), the Revit side in `safeflow.py`. Revit Server
+  models are not supported yet. Your model is never changed: a test checks
+  that links are only switched off in the copy.
 - **Reset Local Copy** (built): for a cloud model (ACC / BIM 360) that
   says "Data in file X.rvt is corrupt and needs to be manually recovered"
   only on your computer while colleagues open it fine. That usually means
@@ -262,6 +277,10 @@ stand-in for pyRevit. Check on the first run inside pyRevit (IronPython 2.7):
 - **Restore points**: the background copy (`cmd.exe` started with
   `System.Diagnostics.Process`) while Revit has the model open, and opening a
   restored copy detached with `OpenAndActivateDocument`.
+- **Open Safely**: copying with a progress bar, `TransmissionData` on the
+  copy, `OpenAndActivateDocument` with closed worksets and detach, and the
+  cloud path from `ConvertCloudGUIDsToCloudPath` (it tries the journal's
+  region first, then the others).
 - **Reset Local Copy**: the cache layout comes from real journals and one
   screenshot (Revit 2025). Checking which cloud models are open uses
   `doc.GetCloudModelPath().GetModelGUID()`.

@@ -101,10 +101,24 @@ REMOVERS = re.compile(r"os\.remove|os\.unlink|shutil\.rmtree|os\.rmdir")
 ALLOWED_REMOVE = {"lib/crashdetector/log.py",        # its own log file
                   "lib/crashdetector/report.py",     # its own cache file
                   "lib/crashdetector/watch.py",      # its own state files
-                  "lib/crashdetector/snapshots.py"}  # snapshots inside its own folder
+                  "lib/crashdetector/snapshots.py",  # snapshots inside its own folder
+                  "lib/crashdetector/safeflow.py"}   # old safe copies inside its own folder
 
 
 def test_files_only_removed_where_allowed():
     for p, s in sources():
         if REMOVERS.search(s):
             assert p in ALLOWED_REMOVE, p
+
+
+def test_links_only_switched_off_in_a_copy():
+    """WriteTransmissionData changes a file on disk: only Open safely may call
+    it, and only on the copy it just made."""
+    for p, s in sources():
+        if "WriteTransmissionData" in s:
+            assert p == "lib/crashdetector/safeflow.py", p
+    flow = dict(sources())["lib/crashdetector/safeflow.py"]
+    body = flow.split("def open_safely(")[1]
+    assert "copy_with_progress(c[\"path\"], dest)" in body
+    assert "unload_links(dest)" in body
+    assert "unload_links(c[" not in body
